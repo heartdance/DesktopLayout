@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="DesktopLayout.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:DesktopLayout.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:DesktopLayout"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:services="using:DesktopLayout.Services"
+    mc:Ignorable="d">
+
+    <Grid Padding="24,16,24,24" RowDefinitions="Auto,Auto,*">
+
+        <!--  顶部：标题 + 当前桌面状态 + 主操作  -->
+        <Grid Grid.Row="0" VerticalAlignment="Center">
+            <StackPanel Spacing="2">
+                <TextBlock
+                    x:Name="DesktopStatusText"
+                    VerticalAlignment="Center"
+                    FontSize="14"
+                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                    Text="正在读取桌面…"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="12">
+                <Button x:Name="BackupButton" Style="{StaticResource AccentButtonStyle}" Click="OnBackupClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="14" Glyph="&#xE74E;" />
+                        <TextBlock Text="备份当前布局" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="RefreshButton" Click="OnRefreshClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                        <TextBlock Text="重新读取" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="SettingsButton" Click="OnSettingsClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="14" Glyph="&#xE713;" />
+                        <TextBlock Text="设置" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <InfoBar
+            x:Name="AutoArrangeBar"
+            Grid.Row="1"
+            Margin="0,16,0,0"
+            IsOpen="False"
+            Message="桌面开启了「自动排列图标」，Explorer 会在恢复后立即重排图标。请在桌面右键菜单的「查看」中取消该选项，然后点击“重新读取”。"
+            Severity="Warning">
+            Title="自动排列已开启"
+        </InfoBar>
+
+        <!--  主体：左侧备份列表，右侧预览与操作  -->
+        <Grid Grid.Row="2" Margin="0,16,0,0" ColumnDefinitions="300,*" ColumnSpacing="24">
+            <Grid RowDefinitions="Auto,*">
+                <Grid Margin="0,0,0,8" ColumnDefinitions="*,Auto">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontWeight="SemiBold"
+                        Text="备份列表" />
+                    <!--
+                        批量状态：多选时给出计数和退回单选的入口，平时只留一个“全选”，
+                        让“这里可以一次删多个”看得见，而不用靠 Ctrl+单击 去猜。
+                    -->
+                    <StackPanel
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="6">
+                        <TextBlock
+                            x:Name="SelectionCountText"
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            Text="已选 0 项"
+                            Visibility="Collapsed" />
+                        <Button
+                            x:Name="SelectAllButton"
+                            Padding="8,3"
+                            Click="OnSelectAllClicked"
+                            Content="全选"
+                            FontSize="13"
+                            ToolTipService.ToolTip="按住 Ctrl 单击可逐个加选，按住 Shift 单击可连选一段。"
+                            Visibility="Collapsed" />
+                        <Button
+                            x:Name="ClearSelectionButton"
+                            Padding="8,3"
+                            Click="OnClearSelectionClicked"
+                            Content="清除选择"
+                            FontSize="13"
+                            Visibility="Collapsed" />
+                    </StackPanel>
+                </Grid>
+                <Border
+                    Grid.Row="1"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource ControlCornerRadius}">
+                    <!--
+                        Extended, not Multiple: Multiple makes a plain click accumulate selection,
+                        so browsing backups one by one would keep dropping the pane into batch mode
+                        and hiding 恢复/重命名. Extended keeps a click meaning "preview this one",
+                        with Ctrl/Shift adding to the selection for a batch delete.
+                    -->
+                    <ListView
+                        x:Name="BackupList"
+                        IsItemClickEnabled="True"
+                        Padding="4,0"
+                        SelectionChanged="OnBackupSelectionChanged"
+                        SelectionMode="Extended"
+                        ShowsScrollingPlaceholders="False">
+                        <ListView.KeyboardAccelerators>
+                            <KeyboardAccelerator
+                                Key="Delete"
+                                Invoked="OnDeleteKeyInvoked" />
+                        </ListView.KeyboardAccelerators>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="services:LayoutBackup">
+                                <Grid
+                                    Padding="0,6"
+                                    AutomationProperties.Name="{x:Bind Title}"
+                                    AutomationProperties.HelpText="{x:Bind Summary}"
+                                    RowDefinitions="Auto,Auto">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock
+                                            MaxWidth="180"
+                                            FontSize="14"
+                                            Text="{x:Bind Title}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                            Text="{x:Bind AutoLabel}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Grid.Row="1"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind Summary}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Border>
+            </Grid>
+
+            <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto">
+
+                <!--  选中备份的标题与操作  -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock
+                            x:Name="DetailTitle"
+                            FontSize="18"
+                            FontWeight="SemiBold"
+                            Text="选择一个备份"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            x:Name="DetailSubtitle"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="左侧列表为空时，点击“备份当前布局”保存现在的桌面。" />
+                    </StackPanel>
+
+                    <StackPanel
+                        x:Name="DetailActions"
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        Visibility="Collapsed">
+                        <Button
+                            x:Name="RestoreButton"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Click="OnRestoreClicked">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="14" Glyph="&#xE7A7;" />
+                                <TextBlock Text="恢复此布局" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="RenameButton" Click="OnRenameClicked">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="14" Glyph="&#xE70F;" />
+                                <TextBlock Text="重命名" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            x:Name="DeleteButton"
+                            Click="OnDeleteClicked"
+                            ToolTipService.ToolTip="选中备份后也可以直接按 Delete 键删除。">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontSize="14" Glyph="&#xE74D;" />
+                                <TextBlock x:Name="DeleteButtonLabel" Text="删除" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!--  预览  -->
+                <controls:LayoutPreview
+                    x:Name="Preview"
+                    Grid.Row="2"
+                    MinHeight="220"
+                    Margin="0,16,0,0" />
+
+                <TextBlock
+                    x:Name="PreviewCaption"
+                    Grid.Row="1"
+                    Margin="0,16,0,0"
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Text="布局预览"
+                    Visibility="Collapsed" />
+
+                <!--  结果  -->
+                <InfoBar
+                    x:Name="ResultBar"
+                    Grid.Row="3"
+                    Margin="0,16,0,0"
+                    IsOpen="False"
+                    Message=""
+                    Title="" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

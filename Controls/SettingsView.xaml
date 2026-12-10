@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="DesktopLayout.Controls.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <!--
+        The settings page shown inside a ContentDialog. Grouped like the rest of the app: one
+        card per topic, a short explanation under every option because these change what a
+        restore actually does to the desktop.
+    -->
+    <UserControl.Resources>
+        <Style x:Key="SettingCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+            <Setter Property="Padding" Value="14,10" />
+        </Style>
+        <Style x:Key="SettingHintStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel MinWidth="470" Spacing="10">
+
+        <!--  恢复布局  -->
+        <Border Style="{StaticResource SettingCardStyle}">
+            <StackPanel Spacing="10">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="恢复布局" />
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="新增图标放到" />
+                        <TextBlock
+                            Style="{StaticResource SettingHintStyle}"
+                            Text="备份里没有的桌面图标，恢复时会集中放到这个角落。" />
+                    </StackPanel>
+                    <ComboBox
+                        x:Name="CornerComboBox"
+                        Grid.Column="1"
+                        MinWidth="116"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        AutomationProperties.Name="新增图标放到" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="桌面尺寸变化时按比例缩放" />
+                        <TextBlock
+                            Style="{StaticResource SettingHintStyle}"
+                            Text="换显示器或改分辨率后，按新的桌面大小等比调整图标位置。" />
+                    </StackPanel>
+                    <!--  不用 Header：ToggleSwitch 的 Header 会排到开关上方，改成同行左侧标签  -->
+                    <ToggleSwitch
+                        x:Name="RescaleSwitch"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        AutomationProperties.Name="桌面尺寸变化时按比例缩放"
+                        OffContent=""
+                        OnContent="" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="恢复前自动备份当前布局" />
+                        <TextBlock
+                            Style="{StaticResource SettingHintStyle}"
+                            Text="每次恢复前先把现在的桌面存一份，放错了还能退回来。" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        x:Name="AutoBackupSwitch"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        AutomationProperties.Name="恢复前自动备份当前布局"
+                        OffContent=""
+                        OnContent="" />
+                </Grid>
+
+                <Grid x:Name="KeepCountPanel" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="自动备份保留数量" />
+                        <TextBlock
+                            Style="{StaticResource SettingHintStyle}"
+                            Text="超出数量的自动备份会被清掉，手动备份不受影响。" />
+                    </StackPanel>
+                    <!--  不用 NumberBox：聚焦时它会插入一个清除按钮，把数字挤到看不见  -->
+                    <ComboBox
+                        x:Name="KeepCountBox"
+                        Grid.Column="1"
+                        MinWidth="96"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        AutomationProperties.Name="自动备份保留数量" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!--  备份文件  -->
+        <Border Style="{StaticResource SettingCardStyle}">
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="备份文件" />
+                <StackPanel Spacing="2">
+                    <TextBlock Text="保存路径" />
+                    <TextBlock
+                        Style="{StaticResource SettingHintStyle}"
+                        Text="每个备份是一个 JSON 文件。换文件夹时现有备份会复制到新文件夹，原文件保留。" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBox
+                        x:Name="BackupPathBox"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="备份文件保存路径"
+                        TextWrapping="NoWrap" />
+                    <Button
+                        x:Name="BrowseButton"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Click="OnBrowseClicked"
+                        Content="浏览…" />
+                    <Button
+                        x:Name="OpenFolderButton"
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Click="OnOpenFolderClicked"
+                        Content="打开" />
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Button
+                        x:Name="DefaultPathButton"
+                        VerticalAlignment="Center"
+                        Click="OnDefaultPathClicked"
+                        Content="用默认路径"
+                        FontSize="12"
+                        Padding="10,3" />
+                    <TextBlock
+                        x:Name="BackupPathHint"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource SettingHintStyle}"
+                        Text="" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!--  启动与提醒  -->
+        <Border Style="{StaticResource SettingCardStyle}">
+            <StackPanel Spacing="10">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="启动与提醒" />
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="开机自启动" />
+                        <TextBlock
+                            Style="{StaticResource SettingHintStyle}"
+                            Text="登录后自动运行本程序，随时都能恢复布局。" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        x:Name="AutoStartSwitch"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        AutomationProperties.Name="开机自启动"
+                        OffContent=""
+                        OnContent="" />
+                </Grid>
+                <TextBlock
+                    x:Name="AutoStartHint"
+                    Style="{StaticResource SettingHintStyle}"
+                    Text="" />
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="桌面开启「自动排列图标」时提醒" />
+                        <TextBlock
+                            Style="{StaticResource SettingHintStyle}"
+                            Text="该选项会让 Explorer 在恢复后立刻重排图标，提醒会说明怎么关掉它。" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        x:Name="AutoArrangeWarnSwitch"
+                        Grid.Column="1"
+                        MinWidth="0"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        AutomationProperties.Name="桌面开启自动排列图标时提醒"
+                        OffContent=""
+                        OnContent="" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

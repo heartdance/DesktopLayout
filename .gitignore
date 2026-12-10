@@ -1,0 +1,81 @@
+## .NET / Visual Studio
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+artifacts/
+
+# Build logs
+[Ll]og/
+[Ll]ogs/
+*.log
+*.binlog
+
+# Test results
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+
+# NuGet
+*.nupkg
+*.snupkg
+*.nuget.props
+*.nuget.targets
+project.lock.json
+packages/
+
+# MSIX packaging output
+dist/
+AppPackages/
+BundleArtifacts/
+*.msix
+*.msixbundle
+*.msixupload
+*.appx
+*.appxbundle
+*.appxupload
+*.appxsym
+
+# Publish output
+publish/
+PublishScripts/
+
+# Publish profiles ship with the project and are referenced by
+# DesktopLayout.csproj, so keep them tracked despite the common template rule.
+!Properties/PublishProfiles/*.pubxml
+
+# Development signing certificate (private key) — never commit.
+# Keep the matching .cer, which is public and may be referenced by the manifest.
+*.pfx
+
+# Code analysis and tooling
+_ReSharper*/
+*.DotSettings.user
+*.dotCover
+.idea/
+
+# Generated files
+Generated Files/
+*_wpftmp.csproj
+
+# UI verification screenshots captured with `winapp ui screenshot`
+shots/
+
+# Icon build intermediates (regenerate with design/icons/build.ps1)
+design/icons/.render/
+design/icons/ico/
+
+# Claude Code — local overrides only; shared settings stay tracked
+.claude/settings.local.json
+
+# Windows shell artifacts
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
