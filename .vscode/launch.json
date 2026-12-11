@@ -2,9 +2,11 @@
 	"version": "0.2.0",
 	"configurations": [
 		{
-			"type": "winapp",
+			"name": "WPF 调试 (net48)",
+			"type": "clr",
 			"request": "launch",
-			"name": "WinApp: Launch and Attach"
+			"program": "${workspaceFolder}/bin/Release/net48/DesktopLayout.exe",
+			"cwd": "${workspaceFolder}"
 		}
 	]
 }

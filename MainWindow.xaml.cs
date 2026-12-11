@@ -1,14 +1,13 @@
-using Microsoft.UI.Xaml;
-
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
+using System;
+using System.Windows;
+using System.Windows.Media.Imaging;
 
 namespace DesktopLayout;
 
 /// <summary>
-/// The application window. This hosts a Frame that displays pages. Add your
-/// UI and logic to MainPage.xaml / MainPage.xaml.cs instead of here so you
-/// can use Page features such as navigation events and the Loaded lifecycle.
+/// The application window. It just hosts <see cref="MainPage"/>; the UI and logic live there.
+/// The icon is set here from the embedded resource rather than in XAML so a missing file never
+/// breaks startup.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
@@ -16,15 +15,13 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
 
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(AppTitleBar);
-
-        AppWindow.SetIcon("Assets/AppIcon.ico");
-
-        // The preview needs room to read as a desktop.
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1180, 800));
-
-        // Navigate the root frame to the main page on startup.
-        RootFrame.Navigate(typeof(MainPage));
+        try
+        {
+            Icon = BitmapFrame.Create(new Uri("pack://application:,,,/Assets/AppIcon.ico", UriKind.RelativeOrAbsolute));
+        }
+        catch (Exception)
+        {
+            // No icon resource: fall back to the default window icon.
+        }
     }
 }

@@ -1,9 +1,6 @@
 {
   "profiles": {
-    "DesktopLayout (Package)": {
-      "commandName": "MsixPackage"
-    },
-    "DesktopLayout (Unpackaged)": {
+    "DesktopLayout": {
       "commandName": "Project"
     }
   }

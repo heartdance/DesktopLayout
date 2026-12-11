@@ -48,7 +48,7 @@ public static class LayoutOptions
     public static readonly string[] CornerNames = ["左上角", "右上角", "左下角", "右下角"];
 
     public static string CornerName(ExtraIconCorner corner) =>
-        CornerNames[Math.Clamp((int)corner, 0, CornerNames.Length - 1)];
+        CornerNames[MathX.Clamp((int)corner, 0, CornerNames.Length - 1)];
 }
 
 /// <summary>
@@ -110,14 +110,14 @@ public static class AppSettingsStore
             directory = AppSettings.DefaultBackupDirectory;
         }
 
-        var corner = Enum.IsDefined(settings.ExtraIconCorner)
+        var corner = Enum.IsDefined(typeof(ExtraIconCorner), settings.ExtraIconCorner)
             ? settings.ExtraIconCorner
             : new AppSettings().ExtraIconCorner;
 
         return settings with
         {
             BackupDirectory = directory,
-            AutomaticBackupKeepCount = Math.Clamp(settings.AutomaticBackupKeepCount, 1, 99),
+            AutomaticBackupKeepCount = MathX.Clamp(settings.AutomaticBackupKeepCount, 1, 99),
             ExtraIconCorner = corner,
         };
     }

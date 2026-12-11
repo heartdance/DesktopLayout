@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 
@@ -24,8 +25,8 @@ public static class AutoStartManager
         }
     }
 
-    /// <summary>What the shortcut runs: the package's AUMID, or the exe when running unpackaged.</summary>
-    public static (string Target, string Arguments)? LaunchTarget => PackagedTarget() ?? PlainTarget();
+    /// <summary>What the shortcut runs: this executable's own path.</summary>
+    public static (string Target, string Arguments)? LaunchTarget => PlainTarget();
 
     /// <summary>Whether this build can register itself at all.</summary>
     public static bool IsSupported => ShortcutPath is not null && LaunchTarget is not null;
@@ -131,33 +132,14 @@ public static class AutoStartManager
         }
     }
 
-    /// <summary>
-    /// Packaged apps have no stable executable path — it moves on every update — so the shortcut
-    /// points at the shell's AppsFolder verb with this package's AUMID instead.
-    /// </summary>
-    private static (string Target, string Arguments)? PackagedTarget()
-    {
-        try
-        {
-            var familyName = Windows.ApplicationModel.Package.Current.Id.FamilyName;
-            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-            return (explorer, $"shell:AppsFolder\\{familyName}!App");
-        }
-        catch (Exception)
-        {
-            // Running without package identity: Package.Current throws.
-            return null;
-        }
-    }
-
     private static (string Target, string Arguments)? PlainTarget()
     {
         try
         {
-            var path = Environment.ProcessPath;
+            var path = Process.GetCurrentProcess().MainModule?.FileName;
             return string.IsNullOrEmpty(path) || !File.Exists(path)
                 ? null
-                : (path, string.Empty);
+                : (path!, string.Empty);
         }
         catch (Exception)
         {

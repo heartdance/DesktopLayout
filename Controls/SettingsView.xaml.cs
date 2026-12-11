@@ -1,23 +1,21 @@
 using System.Diagnostics;
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
 using DesktopLayout.Services;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.Windows.Storage.Pickers;
 
 namespace DesktopLayout.Controls;
 
 /// <summary>
-/// Body of the settings dialog, hosted by the page inside a ContentDialog. It only reads and
-/// writes its own controls: the page decides which changes mean copying backups to a new folder
-/// or touching the Windows startup entry, so that work stays on the page's worker thread.
+/// Body of the settings dialog, hosted by the page inside a <see cref="DialogWindow"/>. It only
+/// reads and writes its own controls: the page decides which changes mean copying backups to a new
+/// folder or touching the Windows startup entry, so that work stays on the page's worker thread.
 /// </summary>
 public sealed partial class SettingsView : UserControl
 {
     /// <summary>The few counts worth offering; a hand edited value is added to the list on demand.</summary>
     private static readonly int[] KeepCountChoices = [3, 5, 10, 20];
 
-    private readonly Microsoft.UI.WindowId _windowId;
     private string _originalBackupDirectory = AppSettings.DefaultBackupDirectory;
     private int _originalBackupCount;
 
@@ -25,15 +23,9 @@ public sealed partial class SettingsView : UserControl
     {
         InitializeComponent();
         CornerComboBox.ItemsSource = LayoutOptions.CornerNames;
-        AutoBackupSwitch.Toggled += (_, _) => KeepCountBox.IsEnabled = AutoBackupSwitch.IsOn;
+        AutoBackupSwitch.Checked += (_, _) => KeepCountBox.IsEnabled = AutoBackupSwitch.IsChecked == true;
+        AutoBackupSwitch.Unchecked += (_, _) => KeepCountBox.IsEnabled = AutoBackupSwitch.IsChecked == true;
         BackupPathBox.TextChanged += (_, _) => UpdateBackupPathHint();
-    }
-
-    /// <summary>The folder picker needs the window it belongs to, hence this overload.</summary>
-    public SettingsView(Window owner)
-        : this()
-    {
-        _windowId = owner.AppWindow.Id;
     }
 
     /// <summary>Fills the controls from the stored settings and from what the system says about startup.</summary>
@@ -42,17 +34,17 @@ public sealed partial class SettingsView : UserControl
         _originalBackupDirectory = settings.BackupDirectory;
         _originalBackupCount = backupCount;
 
-        CornerComboBox.SelectedIndex = Math.Clamp((int)settings.ExtraIconCorner, 0, LayoutOptions.CornerNames.Length - 1);
-        RescaleSwitch.IsOn = settings.RescaleOnSizeChange;
-        AutoBackupSwitch.IsOn = settings.AutoBackupBeforeRestore;
-        LoadKeepCounts(Math.Clamp(settings.AutomaticBackupKeepCount, 1, 99));
+        CornerComboBox.SelectedIndex = MathX.Clamp((int)settings.ExtraIconCorner, 0, LayoutOptions.CornerNames.Length - 1);
+        RescaleSwitch.IsChecked = settings.RescaleOnSizeChange;
+        AutoBackupSwitch.IsChecked = settings.AutoBackupBeforeRestore;
+        LoadKeepCounts(MathX.Clamp(settings.AutomaticBackupKeepCount, 1, 99));
         KeepCountBox.IsEnabled = settings.AutoBackupBeforeRestore;
-        AutoArrangeWarnSwitch.IsOn = settings.WarnAutoArrange;
+        AutoArrangeWarnSwitch.IsChecked = settings.WarnAutoArrange;
 
         BackupPathBox.Text = settings.BackupDirectory;
         UpdateBackupPathHint();
 
-        AutoStartSwitch.IsOn = AutoStartManager.IsEnabled();
+        AutoStartSwitch.IsChecked = AutoStartManager.IsEnabled();
         AutoStartSwitch.IsEnabled = AutoStartManager.IsSupported;
         AutoStartHint.Text = AutoStartManager.IsSupported
             ? "在本用户的“启动”文件夹里放一个快捷方式，任务管理器的“启动”里可以看到。"
@@ -64,14 +56,14 @@ public sealed partial class SettingsView : UserControl
         current with
         {
             ExtraIconCorner = (ExtraIconCorner)CornerComboBox.SelectedIndex,
-            RescaleOnSizeChange = RescaleSwitch.IsOn,
-            AutoBackupBeforeRestore = AutoBackupSwitch.IsOn,
+            RescaleOnSizeChange = RescaleSwitch.IsChecked == true,
+            AutoBackupBeforeRestore = AutoBackupSwitch.IsChecked == true,
             AutomaticBackupKeepCount = KeepCount,
             BackupDirectory = BackupPathBox.Text.Trim(),
-            WarnAutoArrange = AutoArrangeWarnSwitch.IsOn,
+            WarnAutoArrange = AutoArrangeWarnSwitch.IsChecked == true,
         };
 
-    public bool AutoStartRequested => AutoStartSwitch.IsOn;
+    public bool AutoStartRequested => AutoStartSwitch.IsChecked == true;
 
     public bool BackupDirectoryChanged => !AppSettingsStore.SameDirectory(_originalBackupDirectory, BackupPathBox.Text);
 
@@ -105,21 +97,20 @@ public sealed partial class SettingsView : UserControl
 
     private int KeepCount => KeepCountBox.SelectedItem as int? ?? AppSettings.DefaultAutomaticKeepCount;
 
-    private async void OnBrowseClicked(object sender, RoutedEventArgs e)
+    private void OnBrowseClicked(object sender, RoutedEventArgs e)
     {
         try
         {
-            var picker = new FolderPicker(_windowId) { SuggestedStartLocation = PickerLocationId.ComputerFolder };
+            using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = "选择备份保存文件夹" };
             var current = BackupPathBox.Text.Trim();
             if (Directory.Exists(current))
             {
-                picker.SuggestedFolder = current;
+                dialog.SelectedPath = current;
             }
 
-            var folder = await picker.PickSingleFolderAsync();
-            if (folder is not null)
+            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK && dialog.SelectedPath.Length > 0)
             {
-                BackupPathBox.Text = folder.Path;
+                BackupPathBox.Text = dialog.SelectedPath;
             }
         }
         catch (Exception ex)

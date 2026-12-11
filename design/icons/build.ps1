@@ -1,12 +1,12 @@
 <#
-  Builds every icon asset in Assets/ from the vectors defined below.
+  Builds the application icon (Assets\AppIcon.ico) from the vectors defined below.
 
     powershell -File design\icons\build.ps1
 
   Rasterising uses headless Chrome/Edge (guaranteed on Windows without extra
-  installs), and Assets\AppIcon.ico is assembled by make-ico.ps1. Each target is
-  rendered straight from vector at its final pixel size, so nothing is resampled
-  from a larger PNG. Re-run this after changing the artwork.
+  installs), and the .ico is assembled by make-ico.ps1. Each size is rendered
+  straight from vector at its final pixel size, so nothing is resampled from a
+  larger PNG. Re-run this after changing the artwork.
 
   Concept: a "bento" layout diagram - one tall block plus two stacked blocks, the
   bottom-right one lifted in accent colour, i.e. an icon being placed into its
@@ -36,31 +36,13 @@ $Marks = [ordered]@{
   micro   = @{ box = 376; gap = 38; radius = 40; secondary = 0.80; shadow = $false }
 }
 
-# tile  = rounded square with a transparent margin (taskbar, .ico, splash)
-# plate = full-bleed square (Start tiles, which the shell masks itself)
+# tile = rounded square with a transparent margin, the only surface the .ico needs.
 $Variants = [ordered]@{
   tile     = @{ canvas = @(512, 512); surface = @{ kind = 'tile'; radius = 96; margin = 12 }; mark = 'roomy' }
-  plate    = @{ canvas = @(512, 512); surface = @{ kind = 'plate'; radius = 0 }; mark = 'roomy' }
   compact  = @{ canvas = @(512, 512); surface = @{ kind = 'tile'; radius = 104; margin = 10 }; mark = 'compact' }
   # 16-20px: no rim highlight, which would only be a 1px smear at that size.
   micro    = @{ canvas = @(512, 512); surface = @{ kind = 'tile'; radius = 112; margin = 8; rim = $false }; mark = 'micro' }
-  wide     = @{ canvas = @(620, 300); surface = @{ kind = 'plate'; radius = 0 }; mark = 'roomy' }
-  # SplashScreen: transparent canvas, tile kept inside the central half.
-  splash   = @{ canvas = @(1240, 600); surface = @{ kind = 'tile'; radius = 62; margin = 150 }; mark = 'roomy' }
 }
-
-# The files the csproj and Package.appxmanifest already reference, at the exact
-# pixel size their name promises.
-$Targets = @(
-  @{ out = 'Assets\Square44x44Logo.scale-200.png'; variant = 'tile'; w = 88; h = 88 }
-  @{ out = 'Assets\LockScreenLogo.scale-200.png'; variant = 'tile'; w = 88; h = 88 }
-  @{ out = 'Assets\Square44x44Logo.targetsize-24_altform-unplated.png'; variant = 'compact'; w = 24; h = 24 }
-  @{ out = 'Assets\Square44x44Logo.targetsize-48_altform-lightunplated.png'; variant = 'compact'; w = 48; h = 48 }
-  @{ out = 'Assets\Square150x150Logo.scale-200.png'; variant = 'plate'; w = 300; h = 300 }
-  @{ out = 'Assets\Wide310x150Logo.scale-200.png'; variant = 'wide'; w = 620; h = 300 }
-  @{ out = 'Assets\SplashScreen.scale-200.png'; variant = 'splash'; w = 1240; h = 600 }
-  @{ out = 'Assets\StoreLogo.png'; variant = 'tile'; w = 50; h = 50 }
-)
 
 # Sizes packed into AppIcon.ico: 16/20/24/32/40/48/64 cover the title bar, taskbar,
 # tray and Explorer; 256 covers everything larger.
@@ -114,10 +96,7 @@ function Get-MarkShapes($m) {
 "@.TrimEnd()
 }
 
-function Get-SurfaceRect($kind, $w, $h, $radius, $margin) {
-  if ($kind -eq 'plate') {
-    return @{ x = 0; y = 0; w = $w; h = $h; r = $radius }
-  }
+function Get-SurfaceRect($w, $h, $radius, $margin) {
   $side = [Math]::Min($w, $h) - $margin * 2
   return @{ x = ($w - $side) / 2; y = ($h - $side) / 2; w = $side; h = $side; r = $radius }
 }
@@ -132,7 +111,7 @@ function New-IconSvg([string]$name, [int]$targetW = 0, [int]$targetH = 0) {
   if (-not $targetH) { $targetH = [Math]::Round($targetW * $h / $w) }
   $margin = 0
   if ($v.surface.ContainsKey('margin')) { $margin = $v.surface.margin }
-  $s = Get-SurfaceRect $v.surface.kind $w $h $v.surface.radius $margin
+  $s = Get-SurfaceRect $w $h $v.surface.radius $margin
   $m = $Marks[$v.mark]
   $scale = [Math]::Min($s.w, $s.h) / 512
   $stroke = [Math]::Max(1, [Math]::Round($s.w * 0.004, 2))
@@ -215,12 +194,6 @@ foreach ($name in $Variants.Keys) {
   [IO.File]::WriteAllText((Join-Path $svgDir "$name.svg"), (New-IconSvg $name))
 }
 
-foreach ($t in $Targets) {
-  $out = Join-Path $RepoRoot $t.out
-  Render-Png $browser (New-IconSvg $t.variant $t.w $t.h) $t.w $t.h $out (Join-Path $tmpDir "$($t.variant)-$($t.w).html") $profileDir
-  "  {0}  {1}x{2}  ({3})" -f $t.out, $t.w, $t.h, $t.variant
-}
-
 foreach ($s in $IcoSizes) {
   $variant = if ($s -le 20) { 'micro' } elseif ($s -le 64) { 'compact' } else { 'tile' }
   Render-Png $browser (New-IconSvg $variant $s $s) $s $s (Join-Path $icoDir "$s.png") (Join-Path $tmpDir "ico-$s.html") $profileDir
@@ -233,19 +206,10 @@ foreach ($s in $IcoSizes) {
 function DataUri([string]$p) {
   'data:image/png;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($p))
 }
-$A = Join-Path $RepoRoot 'Assets'
-$sheet = @{
-  tile   = DataUri (Join-Path $A 'Square44x44Logo.scale-200.png')
-  plate  = DataUri (Join-Path $A 'Square150x150Logo.scale-200.png')
-  wide   = DataUri (Join-Path $A 'Wide310x150Logo.scale-200.png')
-  splash = DataUri (Join-Path $A 'SplashScreen.scale-200.png')
-  store  = DataUri (Join-Path $A 'StoreLogo.png')
-  s24    = DataUri (Join-Path $A 'Square44x44Logo.targetsize-24_altform-unplated.png')
-  s48    = DataUri (Join-Path $A 'Square44x44Logo.targetsize-48_altform-lightunplated.png')
-}
-$cells = ($IcoSizes | Where-Object { $_ -le 64 } | ForEach-Object {
+$cells = ($IcoSizes | ForEach-Object {
   '<div class="cell"><img src="{0}" width="{1}" height="{1}"><span>{1}px</span></div>' -f (DataUri (Join-Path $icoDir "$_.png")), $_
 }) -join ''
+$s24 = DataUri (Join-Path $icoDir '24.png')
 
 $preview = @"
 <!doctype html><html><head><meta charset="utf-8"><title>DesktopLayout - icon sheet</title><style>
@@ -253,32 +217,22 @@ $preview = @"
   h1{font-size:17px;font-weight:600;margin:0 0 4px} h2{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#9aa3b2;margin:26px 0 10px}
   p{color:#9aa3b2;margin:0 0 18px} .row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
   .card{padding:16px;border-radius:12px;border:1px solid #2a2f3a;text-align:center} .card span{font-size:11px;color:#9aa3b2}
-  .light{background:#f3f3f3} .dark{background:#1b1d23}
   .cell{display:flex;flex-direction:column;align-items:center;gap:8px} .cell span{font-size:11px;color:#8b93a3}
   .bar{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:14px}
   .bar.light{background:#eaeaea} .bar.dark{background:#2b2b2b}
   .bar i{width:24px;height:24px;display:block;background-size:contain;background-repeat:no-repeat}
   .bar b{font-weight:400;font-size:13px} .bar.light b{color:#1b1b1b} .bar.dark b{color:#eaeaea}
-  .bar em{margin-left:auto;font-style:normal;font-size:12px} .bar.light em{color:#8a8a8a} .bar.dark em{color:#8a8a8a}
+  .bar em{margin-left:auto;font-style:normal;font-size:12px} .bar.light em,.bar.dark em{color:#8a8a8a}
 </style></head><body>
   <h1>DesktopLayout - icon sheet</h1>
   <p>Bento layout mark: the accent block is the icon being placed into its slot.</p>
-  <div class="row">
-    <div class="card dark"><img src="$($sheet.tile)" width="88" height="88"><br><span>44x44 @2x</span></div>
-    <div class="card dark"><img src="$($sheet.plate)" width="150" height="150"><br><span>Start tile 150</span></div>
-    <div class="card dark"><img src="$($sheet.wide)" width="310" height="150"><br><span>Wide tile 310x150</span></div>
-    <div class="card dark"><img src="$($sheet.store)" width="50" height="50"><br><span>Store logo</span></div>
-  </div>
-  <h2>Small sizes (AppIcon.ico)</h2>
+  <h2>AppIcon.ico sizes</h2>
   <div class="row">$cells</div>
   <h2>In context</h2>
   <div class="row">
-    <div class="bar light"><i style="background-image:url($($sheet.s24))"></i><b>DesktopLayout</b><em>light title bar</em></div>
-    <div class="bar dark"><i style="background-image:url($($sheet.s24))"></i><b>DesktopLayout</b><em>dark title bar</em></div>
-    <div class="bar light"><i style="background-image:url($($sheet.s48));width:48px;height:48px"></i><b>48px light-unplated</b></div>
+    <div class="bar light"><i style="background-image:url($s24)"></i><b>DesktopLayout</b><em>light title bar</em></div>
+    <div class="bar dark"><i style="background-image:url($s24)"></i><b>DesktopLayout</b><em>dark title bar</em></div>
   </div>
-  <h2>Splash</h2>
-  <div class="card dark" style="padding:0;overflow:hidden"><img src="$($sheet.splash)" style="width:100%;display:block"></div>
 </body></html>
 "@
 [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'preview.html'), $preview)

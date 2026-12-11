@@ -1,64 +1,36 @@
-# Working on this app
+# 开发本应用
 
-This is a WinUI 3 app built with the
-[Windows App SDK](https://learn.microsoft.com/windows/apps/windows-app-sdk/).
+这是一个 **WPF** 应用，目标框架为 **.NET Framework 4.8**（`net48`），该框架随 Windows 10 / 11
+系统自带。产物很小（几 MB）、免安装、不需要证书、也不需要额外运行库。界面是原生 WPF，
+通过 `Theme/Fluent.xaml` 手工套用 Fluent 风格样式。
 
-## Use the WinApp CLI
-
-The [WinApp CLI](https://github.com/microsoft/WinAppCli) handles the
-Windows-specific parts of app development. Install it with:
+## 构建与运行
 
 ```powershell
-winget install Microsoft.winappcli --source winget
+dotnet build -c Release      # 产物在 bin\Release\net48\
+dotnet run                   # 开发时直接编译并启动
 ```
 
-A sample of the commands it provides:
+只需要 .NET SDK（它自带 net48 引用程序集），NuGet 包还原过一次后就不再联网。
 
-| Command | Use it to |
-|---------|-----------|
-| `winapp run` | Build and launch the app with full MSIX package identity |
-| `winapp find-ui "<query>"` | Find a working WinUI code example before writing a control from scratch |
-| `winapp ui inspect -a <app>` | Inspect the running app's UI element tree |
-| `winapp ui invoke\|set-value\|send-keys` | Drive the UI to verify a change works |
-| `winapp ui screenshot -a <app>` | Capture the window as a PNG |
-| `winapp manifest` | Create and modify `Package.appxmanifest` |
-| `winapp package` / `winapp sign` | Build and code-sign an MSIX for distribution |
-| `winapp cert` | Create a development signing certificate |
+## 验证界面
 
-Prefer these over hand-rolled scripts for packaging, signing, and UI verification.
+改完后跑起来手动核对：备份当前布局、布局预览、设置弹窗、开机自启动这条主流程是否都正常。
+桌面图标读写走的是原生 shell API，验证时留意实际桌面上的图标位置是否符合预期。
 
-## Development workflow
+## net48 的坑
 
-1. From the project directory, run `dotnet build` and fix any build errors.
-2. Launch with `dotnet run`. Keep the app running and use another terminal
-   for UI verification.
-3. Run `winapp ui inspect -a <app> --interactive`, replacing `<app>` with
-   the app's process name or PID. Use the reported selectors with
-   `winapp ui invoke` or `winapp ui set-value` to exercise the changed UI,
-   then inspect again to confirm the expected result. For visual changes,
-   capture a screenshot with `winapp ui screenshot -a <app> -o screenshot.png`.
+`net48` 比新 BCL 早，一些 API 用不了。下面这些已经处理过，加新代码时注意：
 
-## Discovering commands
+- `Math.Clamp` → 用 `MathX.Clamp`（`Polyfill.cs`，根命名空间下）。
+- `ArgumentNullException.ThrowIfNull`、泛型 `Enum.IsDefined`、`Environment.ProcessPath` →
+  不可用，改用显式 null 判断 / 非泛型重载 / `Process.MainModule`。
+- `foreach` 里解构 `KeyValuePair` → 不支持，用 `.Key` / `.Value`。
+- records、`required`、`init`、集合表达式（`[]`）→ 由 `PolySharp` 包提供，可正常使用。
+- `System.Text.Json` → net48 不自带，已通过 NuGet 包引用。
 
-The list above is only a sample. Every command documents itself — check the
-help before guessing at syntax:
+## 其他
 
-```powershell
-winapp --help
-winapp <command> --help
-winapp --cli-schema      # full command tree as JSON, for tooling
-```
-
-## WinUI skills
-
-The [WinUI plugin](https://github.com/microsoft/WinAppCli/tree/main/plugins/winui)
-provides skills for design, development, UI testing, and packaging.
-Install it for GitHub Copilot CLI with:
-
-```powershell
-copilot plugin marketplace add microsoft/WinAppCli
-copilot plugin install winui@winappcli
-```
-
-For Claude Code or Codex, follow the
-[installation instructions](https://github.com/microsoft/WinAppCli#-using-with-ai-coding-agents).
+- 旧 WinUI 版本的打包、签名、MSIX 相关内容已全部移除；现在直接拷贝 `bin\Release\net48\` 目录分发，
+  详见 `README.md`。
+- `design/icons/build.ps1` 从矢量重新生成 `Assets/AppIcon.ico`，应用只嵌入这一个图标。

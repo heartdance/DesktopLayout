@@ -59,7 +59,10 @@ public sealed class DesktopLayoutService
     /// </summary>
     public RestoreReport Restore(LayoutBackup backup, ExtraIconCorner corner, bool rescale)
     {
-        ArgumentNullException.ThrowIfNull(backup);
+        if (backup is null)
+        {
+            throw new ArgumentNullException(nameof(backup));
+        }
 
         using var view = OpenView();
         var report = new RestoreReport();
@@ -102,9 +105,9 @@ public sealed class DesktopLayoutService
         }
 
         var extras = new List<int>();
-        foreach (var (_, queue) in byName)
+        foreach (var entry in byName)
         {
-            extras.AddRange(queue);
+            extras.AddRange(entry.Value);
         }
 
         extras.Sort();
@@ -153,7 +156,7 @@ public sealed class DesktopLayoutService
         report = report with { Restored = stored.Count, MovedToCorner = extras.Select(i => view.Items[i].Name).ToList() };
 
         // Pack the leftovers into the requested corner as a compact block.
-        var perColumn = Math.Clamp((int)Math.Ceiling(Math.Sqrt(Math.Max(1, extras.Count))), 1, 6);
+        var perColumn = MathX.Clamp((int)Math.Ceiling(Math.Sqrt(Math.Max(1, extras.Count))), 1, 6);
         var growLeft = corner is ExtraIconCorner.TopRight or ExtraIconCorner.BottomRight;
         var growDown = corner is ExtraIconCorner.BottomLeft or ExtraIconCorner.BottomRight;
         var anchor = cells.Corner(growLeft, growDown);
@@ -281,14 +284,14 @@ public sealed class DesktopLayoutService
         private bool InBounds(int x, int y) => x >= _minX && x <= _maxX && y >= _minY && y <= _maxY;
 
         private (int X, int Y) Resolve(int x, int y) => (
-            _grid.SnapsX ? Align(x, _grid.OriginX, _grid.CellWidth, _maxX) : Math.Clamp(x, _minX, _maxX),
-            _grid.SnapsY ? Align(y, _grid.OriginY, _grid.CellHeight, _maxY) : Math.Clamp(y, _minY, _maxY));
+            _grid.SnapsX ? Align(x, _grid.OriginX, _grid.CellWidth, _maxX) : MathX.Clamp(x, _minX, _maxX),
+            _grid.SnapsY ? Align(y, _grid.OriginY, _grid.CellHeight, _maxY) : MathX.Clamp(y, _minY, _maxY));
 
         /// <summary>The cell edge nearest <paramref name="value"/>, kept inside the icon area.</summary>
         private static int Align(int value, int origin, int pitch, int max)
         {
             var cell = (int)Math.Round((value - origin) / (double)pitch);
-            return origin + Math.Clamp(cell, 0, Math.Max(0, (max - origin) / pitch)) * pitch;
+            return origin + MathX.Clamp(cell, 0, Math.Max(0, (max - origin) / pitch)) * pitch;
         }
     }
 

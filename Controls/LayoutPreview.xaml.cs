@@ -1,10 +1,8 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using DesktopLayout.Services;
-using Microsoft.UI;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Shapes;
-using Windows.Foundation;
 
 namespace DesktopLayout.Controls;
 
@@ -181,7 +179,7 @@ public sealed partial class LayoutPreview : UserControl
                 : ThemeBrush("AccentFillColorDefaultBrush", Colors.SteelBlue),
         };
 
-        var fontSize = Math.Clamp(boxHeight * 0.3, 7, 11);
+        var fontSize = MathX.Clamp(boxHeight * 0.3, 7, 11);
         var label = new TextBlock
         {
             Text = icon.Name,
@@ -225,9 +223,10 @@ public sealed partial class LayoutPreview : UserControl
         Surface.Children.Add(box);
     }
 
-    private static SolidColorBrush ThemeBrush(string key, Windows.UI.Color fallback)
+    private static SolidColorBrush ThemeBrush(string key, Color fallback)
     {
-        if (Application.Current.Resources.TryGetValue(key, out var value) && value is SolidColorBrush brush)
+        var resources = Application.Current.Resources;
+        if (resources.Contains(key) && resources[key] is SolidColorBrush brush)
         {
             return brush;
         }

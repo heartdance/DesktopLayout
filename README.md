@@ -22,84 +22,40 @@
 
 ## 打包发布
 
-需要 .NET SDK 11（`dotnet --version`）和 [WinApp CLI](https://github.com/microsoft/WinAppCli)
-（一次性安装：`winget install Microsoft.winappcli --source winget`）。除此之外打包本身全在本机完成，
-只要 NuGet 包已经还原过就不再联网。
+本应用是 **WPF + .NET Framework 4.8**。4.8 在 Windows 10 / 11 上是系统自带的，
+所以产物**免安装、不需要证书、不需要再装任何运行库**：拷到目标机器双击 `DesktopLayout.exe` 即可运行。
 
-### 一、MSIX 安装包（推荐）
+构建只需要 .NET SDK（`dotnet --version`，SDK 11 即可，它带 net48 引用程序集）。
 
-MSIX 是这个工程的原生发布形态：装完有包标识，开始菜单能搜到，升级安装不会留下散落的文件，
-「开机自启动」也能稳定指向包而不是某个 exe 路径。
+### 构建
 
 ```powershell
-# 一次性：生成自签名测试证书（发布者取自 Package.appxmanifest 的 CN=AppPublisher）
-winapp cert generate --output .\dist\devcert.pfx
-
-# 一次性：让本机信任这张证书，需要管理员权限，否则后面 Add-AppxPackage 会失败
-winapp cert install .\dist\devcert.pfx
-
-# 打 x64 包，顺带签名
-winapp package .\DesktopLayout.csproj -c Release --arch x64 --cert .\dist\devcert.pfx --output .\dist\DesktopLayout-x64.msix
+dotnet build .\DesktopLayout.csproj -c Release
 ```
 
-产物 `dist\DesktopLayout-x64.msix`，约 35 MB。`Properties/PublishProfiles\*.pubxml` 里
-`SelfContained=true`，所以 .NET 运行时已经打进去了，目标机器不用装 .NET。
-但包仍然声明了 `Microsoft.WindowsAppRuntime.2` 框架包依赖（Windows 11 一般随系统更新已有），
-要给干净的机器用就加 `--self-contained`，把 Windows App SDK 运行时一起打进去，包会涨到约 64 MB，
-`AppxManifest.xml` 里也就不再有框架包依赖。
+产物在 `bin\Release\net48\`，整个目录约 **2 MB**：
 
-装 / 卸：
+- `DesktopLayout.exe`（约 720 KB，主程序）
+- `System.Text.Json.dll` 等几个 NuGet 依赖的托管 dll（net48 不自带 System.Text.Json，
+  其余 `System.Buffers`/`System.Memory`/`System.ValueTuple` 等是它的传递依赖）
 
-```powershell
-Add-AppxPackage .\dist\DesktopLayout-x64.msix
-Get-AppxPackage *E5AC5E0B* | Remove-AppxPackage
-```
+把 `bin\Release\net48\` 整个目录拷走即可，exe 和这些 dll 必须放在一起。已在 Windows 11 实测：
+桌面图标读取、备份/恢复、布局预览、设置、开机自启动全部正常。
 
-未签名的包在正常系统上装不了，所以 `--cert` 不能省（`--no-sign` 只在交给 Microsoft Store 签名时用）；
-`Add-AppxPackage` 报证书链相关的错，就是 `winapp cert install` 还没跑（或没用管理员权限跑）。
+### 想要更小的产物
 
-同时出 x64 和 arm64 就重复传 `--arch`，会得到一个 `.msixbundle`：
+- 体积几乎全在 `System.Text.Json.dll`（约 640 KB）。换 `Newtonsoft.Json` 或直接手写序列化能省掉它，
+  但对一个 2 MB 的工具意义不大。
+- 想要真·单文件 exe，可用 Costura.Fody 把这些 dll 嵌进 exe，或 `ILMerge`/`ILRepack` 合并。
+  当前没做，因为目录已经很小，单文件反而拖慢启动。
 
-```powershell
-winapp package .\DesktopLayout.csproj -c Release --arch x64 --arch arm64 --cert .\dist\devcert.pfx
-```
+### 开机自启动
 
-（跨架构发布需要对应 RID 的运行时包，本机没缓存的话这一步会去 NuGet 下载。）
-
-版本号在 `Package.appxmanifest` 的 `<Identity Version="1.0.0.0" />`，每次对外发布都要递增，
-同版本重装没问题，但低版本覆盖高版本会被系统拒绝。
-
-### 二、免安装的 exe 目录（能生成，但在这台机器上跑不起来）
-
-```powershell
-dotnet publish .\DesktopLayout.csproj -c Release -p:Platform=x64
-```
-
-输出在 `bin\Release\net11.0-windows10.0.26100.0\win-x64\publish\`，约 79 MB，里面有 `DesktopLayout.exe`。
-但实测在这台 Windows 10 19045 上双击不会出窗口：进程启动即在 `Microsoft.UI.Xaml.dll` 里以
-`0xc000027b` 崩掉。换 `-p:WindowsPackageType=None`（改为依赖系统里已装的 Windows App Runtime）、
-或者再加 `-p:WindowsAppSDKSelfContained=true` 把运行时摊平进目录，都是同样的启动即崩 ——
-这个工程的 WinUI 3 是按「有包标识」接进来的，脱离 MSIX 就没有可用的启动路径。
-
-所以这个 publish 目录只当中间产物看。想要「一个能直接跑的程序」，就用上面的 MSIX：
-`Add-AppxPackage` 之后开始菜单里搜「DesktopLayout」启动，体验上和一个普通 exe 没区别，
-而且 `Services/AutoStartManager.cs` 能把开机自启动指向包（exe 目录一旦被移动，自启动就废了）。
-开发调试用 `dotnet run`，它会通过 winapp 注册一个调试用的包标识。
+`Services/AutoStartManager.cs` 在「启动」文件夹放一个指向 exe 自身路径（`Process.MainModule.FileName`）
+的快捷方式。**exe 目录一旦移动，快捷方式就指向旧路径失效**，需要重新打开设置里的自启动开关刷新。
 
 ### 常见坑
 
-- `dotnet build -c Release` 报 `NETSDK1102`（不支持优化程序集大小）：csproj 在 Release 下开了
-  `PublishTrimmed`/`PublishReadyToRun`，而裁剪要求 `SelfContained=true`，这个属性只在
-  `win-$(Platform).pubxml` 里，所以必须显式给平台 —— `dotnet build -c Release -p:Platform=x64` 才能过。
-  直接 `dotnet publish` 也会自动选到 pubxml。
-- `dotnet run` 用于开发调试（见 `AGENTS.md`），别拿 `bin\Debug` 里的 exe 当发布产物。
-- `dist/` 和 `*.pfx` 都已在 `.gitignore` 里，证书私钥不要提交。
-
-### 正式分发
-
-自签名证书只在自己机器上有效。给别人用要么走 Microsoft Store（`--no-sign` 出包交给商店签名），
-要么用 CA 签发的证书 / Azure Trusted Signing 签：
-
-```powershell
-winapp sign .\DesktopLayout-x64.msix .\release.pfx --timestamp <RFC3161时间戳服务器>
-```
+- net48 缺一些新 BCL API，已用 `PolySharp`（records / `required` / 集合表达式等语言特性）
+  和根命名空间下的 `MathX`（`Math.Clamp` 的等价实现）补齐；`Enum.IsDefined` 用非泛型重载。
+- `dotnet run` 用于开发调试，别拿 `bin\Debug` 里的 exe 当发布产物。

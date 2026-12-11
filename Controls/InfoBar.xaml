@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="DesktopLayout.Controls.InfoBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Visibility="Collapsed">
+    <Border
+        x:Name="Root"
+        Padding="12,8"
+        CornerRadius="4">
+        <StackPanel Orientation="Horizontal">
+            <TextBlock
+                x:Name="Glyph"
+                Width="16"
+                Margin="0,2,10,0"
+                VerticalAlignment="Top"
+                FontFamily="Segoe MDL2 Assets"
+                FontSize="14"
+                Text="&#xE946;" />
+            <StackPanel>
+                <TextBlock
+                    x:Name="TitleText"
+                    FontWeight="SemiBold"
+                    Text="" />
+                <TextBlock
+                    x:Name="MessageText"
+                    Margin="0,2,0,0"
+                    Foreground="{StaticResource TextFillColorSecondaryBrush}"
+                    Text=""
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

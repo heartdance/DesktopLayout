@@ -14,8 +14,8 @@
     -->
     <Border
         x:Name="Frame"
-        Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        Background="{StaticResource CardBackgroundFillColorSecondaryBrush}"
+        BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
         BorderThickness="1"
         CornerRadius="4">
         <Grid>
@@ -25,7 +25,7 @@
                 Margin="16"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                Foreground="{StaticResource TextFillColorTertiaryBrush}"
                 TextWrapping="Wrap"
                 Visibility="Collapsed" />
         </Grid>

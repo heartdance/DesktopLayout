@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="DesktopLayout.Controls.DialogWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Dialog"
+    SizeToContent="WidthAndHeight"
+    WindowStartupLocation="CenterOwner"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    Background="{StaticResource WindowBackgroundBrush}"
+    WindowStyle="SingleBorderWindow">
+    <Border Margin="20" MaxWidth="560">
+        <StackPanel>
+            <TextBlock
+                x:Name="TitleText"
+                Margin="0,0,0,12"
+                FontSize="20"
+                FontWeight="SemiBold"
+                Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <ContentControl x:Name="ContentHost" />
+            <StackPanel
+                Margin="0,20,0,0"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal">
+                <Button
+                    x:Name="PrimaryButton"
+                    MinWidth="120"
+                    Margin="0,0,10,0"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Click="OnPrimary"
+                    Content="确定" />
+                <Button
+                    x:Name="CloseButton"
+                    MinWidth="120"
+                    Click="OnClose"
+                    Content="取消" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

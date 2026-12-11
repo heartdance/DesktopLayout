@@ -1,18 +1,18 @@
 using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using DesktopLayout.Controls;
 using DesktopLayout.Services;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 
 namespace DesktopLayout;
 
 /// <summary>
-/// The whole app in one page: read the desktop, store layouts as JSON files, preview them and
+/// The whole app in one view: read the desktop, store layouts as JSON files, preview them and
 /// put one back. Everything the user may change lives in the settings dialog opened from here.
 /// Every call that talks to Explorer runs on a worker thread so the UI stays live.
 /// </summary>
-public sealed partial class MainPage : Page
+public sealed partial class MainPage : UserControl
 {
     private readonly DesktopLayoutService _desktop = new();
     private readonly BackupStore _store;
@@ -182,9 +182,14 @@ public sealed partial class MainPage : Page
 
     private async void OnDeleteClicked(object sender, RoutedEventArgs e) => await DeleteSelectedBackupsAsync();
 
-    private async void OnDeleteKeyInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    private async void OnBackupListPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        args.Handled = true;
+        if (e.Key != Key.Delete)
+        {
+            return;
+        }
+
+        e.Handled = true;
         await DeleteSelectedBackupsAsync();
     }
 
@@ -201,16 +206,14 @@ public sealed partial class MainPage : Page
         }
 
         var batch = targets.Count > 1;
-        var dialog = new ContentDialog
+        var dialog = new DialogWindow
         {
-            XamlRoot = XamlRoot,
             Title = batch ? $"删除 {targets.Count} 个备份" : "删除备份",
-            Content = batch
+            Body = TextBody(batch
                 ? $"确定要删除选中的 {targets.Count} 个备份吗？此操作无法撤销。\n\n{Describe(targets)}"
-                : $"确定要删除「{targets[0].Title}」吗？此操作无法撤销。",
+                : $"确定要删除「{targets[0].Title}」吗？此操作无法撤销。"),
             PrimaryButtonText = batch ? $"删除 {targets.Count} 个" : "删除",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Close,
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -282,6 +285,15 @@ public sealed partial class MainPage : Page
         }
     }
 
+    /// <summary>A wrapping text block, used as the body of a confirm dialog.</summary>
+    private static TextBlock TextBody(string text) => new()
+    {
+        Text = text,
+        TextWrapping = TextWrapping.Wrap,
+        MaxWidth = 480,
+        Margin = new Thickness(0),
+    };
+
     /// <summary>Collapses the list back to one selected row, or to none at all.</summary>
     private void SelectOnly(int index)
     {
@@ -306,7 +318,7 @@ public sealed partial class MainPage : Page
     private void OnClearSelectionClicked(object sender, RoutedEventArgs e)
     {
         var anchor = Selected is { } current ? _backups.IndexOf(current) : 0;
-        SelectOnly(_backups.Count == 0 ? -1 : Math.Clamp(anchor, 0, _backups.Count - 1));
+        SelectOnly(_backups.Count == 0 ? -1 : MathX.Clamp(anchor, 0, _backups.Count - 1));
     }
 
     private async void OnRenameClicked(object sender, RoutedEventArgs e)
@@ -317,15 +329,13 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var input = new TextBox { Text = backup.Title };
-        var dialog = new ContentDialog
+        var input = new TextBox { Text = backup.Title, MinWidth = 320 };
+        var dialog = new DialogWindow
         {
-            XamlRoot = XamlRoot,
             Title = "重命名备份",
-            Content = input,
+            Body = input,
             PrimaryButtonText = "保存",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary,
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -356,17 +366,15 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var view = new SettingsView(App.MainWindow);
+        var view = new SettingsView();
         view.LoadFrom(_settings, _backups.Count);
 
-        var dialog = new ContentDialog
+        var dialog = new DialogWindow
         {
-            XamlRoot = XamlRoot,
             Title = "设置",
-            Content = view,
+            Body = view,
             PrimaryButtonText = "保存",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary,
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -600,7 +608,6 @@ public sealed partial class MainPage : Page
     }
 
     private void OnSelectAllClicked(object sender, RoutedEventArgs e) => BackupList.SelectAll();
-
 
     /// <summary>Records what the desktop looks like right now, for the header line.</summary>
     private void UpdateDesktopStatus(DesktopSnapshot snapshot)

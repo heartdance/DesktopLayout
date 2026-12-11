@@ -1,6 +1,6 @@
 # 应用图标
 
-`Assets/` 下所有图标资源都由这里的脚本生成，不要手工改 PNG/ICO。
+`Assets/AppIcon.ico` 由这里的脚本生成，不要手工改 ICO。
 
 ## 设计
 
@@ -24,20 +24,14 @@
 
 ## 资源对应关系
 
+WPF 应用只需要一个多尺寸 ICO（标题栏、任务栏、托盘、资源管理器都从它取图）：
+
 | 文件 | 像素 | 变体 |
 |------|------|------|
-| `Square44x44Logo.scale-200.png` | 88×88 | tile |
-| `Square44x44Logo.targetsize-24_altform-unplated.png` | 24×24 | compact |
-| `Square44x44Logo.targetsize-48_altform-lightunplated.png` | 48×48 | compact |
-| `LockScreenLogo.scale-200.png` | 88×88 | tile |
-| `Square150x150Logo.scale-200.png` | 300×300 | plate（满幅，圆角由系统遮罩） |
-| `Wide310x150Logo.scale-200.png` | 620×300 | wide |
-| `SplashScreen.scale-200.png` | 1240×600 | splash（透明底，居中磁贴） |
-| `StoreLogo.png` | 50×50 | tile |
 | `AppIcon.ico` | 16/20/24/32/40/48/64/256 | micro + compact + tile |
 
-24/48 的 unplated 版本保留了自己的底板颜色而不是纯字形：浅色任务栏上白色字形会直接
-看不见，自带底色的磁贴在任何主题下都成立。
+≤20px 用 `micro`，24–64px 用 `compact`，更大用 `tile`。每档都从矢量直接渲染到目标像素，
+不存在「先出 256 再缩放」的糊边。
 
 ## 重新生成
 
@@ -57,8 +51,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File design\icons\build.ps1
 浏览器一律带上 `--disable-background-networking` 等参数，断网也能出图。位图转 ICO、
 读取 PNG 尺寸用的是 `System.Drawing`，不需要 Pillow / ImageMagick / Inkscape / Node。
 `preview.html` 里的图片全部内联成 base64，没有 CDN 引用。
-
-每个目标尺寸都是**从矢量直接渲染**到最终像素，不存在「先出 256 再缩放」的糊边。
 
 ## 文件
 
