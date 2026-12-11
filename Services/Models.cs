@@ -18,6 +18,17 @@ public sealed record DesktopSnapshot
 
     public required int ViewHeight { get; init; }
 
+    /// <summary>Size of the monitor the desktop lives on, in physical pixels; 0 when unknown.</summary>
+    public int ScreenWidth { get; init; }
+
+    public int ScreenHeight { get; init; }
+
+    /// <summary>Windows display scaling of that monitor, as a percentage (100, 125, 150, …).</summary>
+    public int ScalePercent { get; init; } = 100;
+
+    /// <summary>Icon edge in pixels from Explorer's desktop view setting; 0 when unknown.</summary>
+    public int IconExtent { get; init; }
+
     /// <summary>Size of one icon cell, used when packing loose icons into a corner.</summary>
     public required int CellWidth { get; init; }
 
@@ -55,6 +66,20 @@ public sealed record LayoutBackup
     [JsonPropertyName("viewHeight")]
     public int ViewHeight { get; init; }
 
+    /// <summary>Monitor resolution when the backup was taken; 0 in files saved by older versions.</summary>
+    [JsonPropertyName("screenWidth")]
+    public int ScreenWidth { get; init; }
+
+    [JsonPropertyName("screenHeight")]
+    public int ScreenHeight { get; init; }
+
+    [JsonPropertyName("scalePercent")]
+    public int ScalePercent { get; init; } = 100;
+
+    /// <summary>Icon edge in pixels of the desktop view setting; 0 in files saved by older versions.</summary>
+    [JsonPropertyName("iconExtent")]
+    public int IconExtent { get; init; }
+
     [JsonPropertyName("cellWidth")]
     public int CellWidth { get; init; }
 
@@ -85,7 +110,9 @@ public sealed record LayoutBackup
     public string DisplayTime => CreatedAToLocal();
 
     [JsonIgnore]
-    public string Summary => $"{Icons.Count} 个图标 · {ViewWidth}×{ViewHeight}";
+    public string Summary => ScreenWidth > 0
+        ? $"{Icons.Count} 个图标 · {ScreenWidth}×{ScreenHeight} @{ScalePercent}%"
+        : $"{Icons.Count} 个图标 · {ViewWidth}×{ViewHeight}";
 
     private string CreatedAToLocal() => CreatedAt == default
         ? "未知时间"

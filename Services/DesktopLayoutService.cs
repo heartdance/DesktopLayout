@@ -385,6 +385,18 @@ public sealed class DesktopLayoutService
             NativeMethods.GetClientRect(listView, out var client);
             Client = client;
 
+            // The manifest declares PerMonitorV2, so the monitor rect comes back in physical pixels.
+            var monitor = NativeMethods.MonitorFromWindow(listView, NativeMethods.MONITOR_DEFAULTTONEAREST);
+            var info = new NativeMethods.MONITORINFO { Size = Marshal.SizeOf<NativeMethods.MONITORINFO>() };
+            if (monitor != IntPtr.Zero && NativeMethods.GetMonitorInfo(monitor, ref info))
+            {
+                ScreenWidth = info.Monitor.Width;
+                ScreenHeight = info.Monitor.Height;
+            }
+
+            var dpi = NativeMethods.GetDpiForWindow(listView);
+            ScalePercent = dpi > 0 ? (int)Math.Round(dpi * 100.0 / 96.0) : 100;
+
             var style = NativeMethods.GetWindowLong(listView, NativeMethods.GWL_STYLE);
             AutoArrange = (style & NativeMethods.LVS_AUTOARRANGE) != 0;
 
@@ -406,6 +418,7 @@ public sealed class DesktopLayoutService
             }
 
             Grid = MeasureGrid();
+            IconExtent = ShellIconSize.Current();
         }
 
         /// <summary>
@@ -512,6 +525,14 @@ public sealed class DesktopLayoutService
 
         public NativeMethods.RECT Client { get; }
 
+        public int ScreenWidth { get; }
+
+        public int ScreenHeight { get; }
+
+        public int ScalePercent { get; }
+
+        public int IconExtent { get; }
+
         public GridLayout Grid { get; }
 
         public int CellWidth => Grid.CellWidth;
@@ -533,6 +554,10 @@ public sealed class DesktopLayoutService
             Icons = Items.Select(static item => new IconPlacement(item.Name, item.Position.X, item.Position.Y)).ToList(),
             ViewWidth = Client.Width,
             ViewHeight = Client.Height,
+            ScreenWidth = ScreenWidth,
+            ScreenHeight = ScreenHeight,
+            ScalePercent = ScalePercent,
+            IconExtent = IconExtent,
             CellWidth = CellWidth,
             CellHeight = CellHeight,
             OriginX = OriginX,

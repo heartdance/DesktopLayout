@@ -520,8 +520,13 @@ public sealed partial class MainPage : UserControl
         DeleteButtonLabel.Text = "删除";
         DetailActions.Visibility = Visibility.Visible;
         DetailTitle.Text = backup.Title;
-        DetailSubtitle.Text =
-            $"{backup.DisplayTime} · {backup.Icons.Count} 个图标 · 备份时图标区域 {backup.ViewWidth}×{backup.ViewHeight}";
+        var backupGeometry = backup.ScreenWidth > 0
+            ? $"备份时分辨率 {backup.ScreenWidth}×{backup.ScreenHeight} · 缩放 {backup.ScalePercent}%"
+            : $"备份时图标区域 {backup.ViewWidth}×{backup.ViewHeight}";
+        var backupIconSize = ShellIconSize.Label(backup.IconExtent);
+        DetailSubtitle.Text = backupIconSize is null
+            ? $"{backup.DisplayTime} · {backup.Icons.Count} 个图标 · {backupGeometry}"
+            : $"{backup.DisplayTime} · {backup.Icons.Count} 个图标 · {backupGeometry} · {backupIconSize}";
 
         // Names the backup holds that the desktop no longer has: restoring skips exactly these.
         var ignored = _live is null
@@ -614,8 +619,14 @@ public sealed partial class MainPage : UserControl
     {
         _live = snapshot;
         AutoArrangeBar.IsOpen = snapshot.AutoArrange && _settings.WarnAutoArrange;
-        _desktopStatus =
-            $"桌面当前有 {snapshot.Icons.Count} 个图标 · 图标区域 {snapshot.ViewWidth}×{snapshot.ViewHeight} · 网格 {snapshot.CellWidth}×{snapshot.CellHeight}";
+        var iconSize = ShellIconSize.Label(snapshot.IconExtent);
+        _desktopStatus = snapshot.ScreenWidth > 0
+            ? $"桌面当前有 {snapshot.Icons.Count} 个图标 · 分辨率 {snapshot.ScreenWidth}×{snapshot.ScreenHeight} · 缩放 {snapshot.ScalePercent}%"
+            : $"桌面当前有 {snapshot.Icons.Count} 个图标 · 缩放 {snapshot.ScalePercent}%";
+        if (iconSize is not null)
+        {
+            _desktopStatus += $" · {iconSize}";
+        }
         DesktopStatusText.Text = _desktopStatus;
     }
 }

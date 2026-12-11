@@ -123,6 +123,23 @@ internal static class NativeMethods
     [DllImport(User32)]
     public static extern uint GetDpiForWindow(IntPtr hWnd);
 
+    public const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MONITORINFO
+    {
+        public int Size;
+        public RECT Monitor;
+        public RECT WorkArea;
+        public uint Flags;
+    }
+
+    [DllImport(User32)]
+    public static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint flag);
+
+    [DllImport(User32, SetLastError = true)]
+    public static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
+
     [DllImport(Kernel32, SetLastError = true)]
     public static extern IntPtr OpenProcess(uint access, bool inheritHandle, uint processId);
 
