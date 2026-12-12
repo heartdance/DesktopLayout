@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace DesktopLayout.Controls;
 
@@ -48,19 +47,20 @@ public partial class InfoBar : UserControl
         TitleText.Visibility = string.IsNullOrEmpty(Title) ? Visibility.Collapsed : Visibility.Visible;
         MessageText.Text = Message ?? string.Empty;
 
-        var (bg, border, glyph) = Severity switch
+        var (backgroundKey, accentKey, glyph) = Severity switch
         {
-            InfoBarSeverity.Success => ("#FFDFF6DD", "#FF0F7B0F", ""),
-            InfoBarSeverity.Warning => ("#FFFFF4CE", "#FF9D5D00", ""),
-            InfoBarSeverity.Error => ("#FFFDE7E9", "#FFC42B1C", ""),
-            _ => ("#FFF6F6F6", "#FFD6D6D6", ""),
+            InfoBarSeverity.Success => ("InfoBarSuccessBackgroundBrush", "InfoBarSuccessBorderBrush",""),
+            InfoBarSeverity.Warning => ("InfoBarWarningBackgroundBrush", "InfoBarWarningBorderBrush",""),
+            InfoBarSeverity.Error => ("InfoBarErrorBackgroundBrush", "InfoBarErrorBorderBrush",""),
+            _ => ("InfoBarNeutralBackgroundBrush", "InfoBarNeutralBorderBrush",""),
         };
 
-        Root.Background = (Brush)new BrushConverter().ConvertFromString(bg)!;
-        Root.BorderBrush = (Brush)new BrushConverter().ConvertFromString(border)!;
+        // Resource references instead of literal colors, so an open bar repaints on a live theme switch.
+        Root.SetResourceReference(Border.BackgroundProperty, backgroundKey);
+        Root.SetResourceReference(Border.BorderBrushProperty, accentKey);
         Root.BorderThickness = new Thickness(1);
         Glyph.Text = glyph;
-        Glyph.Foreground = (Brush)new BrushConverter().ConvertFromString(border)!;
+        Glyph.SetResourceReference(TextBlock.ForegroundProperty, accentKey);
         UpdateVisibility();
     }
 

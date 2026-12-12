@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using DesktopLayout.Services;
 
 namespace DesktopLayout;
 
@@ -14,6 +15,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ThemeService.AttachWindow(this);
 
         try
         {

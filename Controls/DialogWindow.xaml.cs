@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using DesktopLayout.Services;
 
 namespace DesktopLayout.Controls;
 
@@ -24,6 +25,7 @@ public partial class DialogWindow : Window
     public DialogWindow()
     {
         InitializeComponent();
+        ThemeService.AttachWindow(this);
     }
 
     /// <summary>The dialog body. Kept separate from <see cref="Window.Content"/>, which holds the shell.</summary>
@@ -43,6 +45,16 @@ public partial class DialogWindow : Window
     {
         get => (string)CloseButton.Content;
         set => CloseButton.Content = value;
+    }
+
+    /// <summary>
+    /// False hides the whole button row, for dialogs whose changes take effect as they are made;
+    /// the user closes those with the title bar.
+    /// </summary>
+    public bool ShowButtons
+    {
+        get => ButtonPanel.Visibility == Visibility.Visible;
+        set => ButtonPanel.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>False hides the large title line inside the dialog; the caption bar keeps it.</summary>

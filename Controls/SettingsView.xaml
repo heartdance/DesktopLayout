@@ -8,10 +8,11 @@
         The settings page shown inside a dialog. Grouped like the rest of the app: one card per
         topic, a short explanation under every option because these change what a restore actually
         does to the desktop. ToggleSwitch became a styled ToggleButton (IsChecked drives it).
+        Every label comes from Theme/Strings.*.xaml so the language can switch live.
     -->
     <UserControl.Resources>
         <Style x:Key="SettingHintStyle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextFillColorSecondaryBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -19,10 +20,10 @@
 
     <StackPanel MinWidth="470" MaxWidth="560">
 
-        <!--  恢复布局  -->
+        <!--  通用  -->
         <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10" Padding="14,10">
             <StackPanel>
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="恢复布局" Margin="0,0,0,10" />
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{DynamicResource SettingsCardGeneral}" Margin="0,0,0,10" />
 
                 <Grid Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
@@ -30,13 +31,54 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="新增图标放到" />
-                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="备份里没有的桌面图标，恢复时会集中放到这个角落。" />
+                        <TextBlock Text="{DynamicResource SettingsLanguage}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="{DynamicResource SettingsLanguageHint}" />
+                    </StackPanel>
+                    <ComboBox
+                        x:Name="LanguageComboBox"
+                        Grid.Column="1"
+                        MinWidth="140"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right" />
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource SettingsTheme}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="{DynamicResource SettingsThemeHint}" />
+                    </StackPanel>
+                    <ComboBox
+                        x:Name="ThemeComboBox"
+                        Grid.Column="1"
+                        MinWidth="140"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!--  恢复布局  -->
+        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10" Padding="14,10">
+            <StackPanel>
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{DynamicResource SettingsCardRestore}" Margin="0,0,0,10" />
+
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource SettingsNewIcons}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="{DynamicResource SettingsNewIconsHint}" />
                     </StackPanel>
                     <ComboBox
                         x:Name="CornerComboBox"
                         Grid.Column="1"
-                        MinWidth="116"
+                        MinWidth="132"
                         VerticalAlignment="Center"
                         HorizontalAlignment="Right" />
                 </Grid>
@@ -47,8 +89,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="桌面尺寸变化时按比例缩放" />
-                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="换显示器或改分辨率后，按新的桌面大小等比调整图标位置。" />
+                        <TextBlock Text="{DynamicResource SettingsRescale}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="{DynamicResource SettingsRescaleHint}" />
                     </StackPanel>
                     <ToggleButton
                         x:Name="RescaleSwitch"
@@ -64,8 +106,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="恢复前自动备份当前布局" />
-                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="每次恢复前先把现在的桌面存一份，放错了还能退回来。" />
+                        <TextBlock Text="{DynamicResource SettingsAutoBackup}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="{DynamicResource SettingsAutoBackupHint}" />
                     </StackPanel>
                     <ToggleButton
                         x:Name="AutoBackupSwitch"
@@ -81,8 +123,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="自动备份保留数量" />
-                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="超出数量的自动备份会被清掉，手动备份不受影响。" />
+                        <TextBlock Text="{DynamicResource SettingsKeepCount}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="{DynamicResource SettingsKeepCountHint}" />
                     </StackPanel>
                     <ComboBox
                         x:Name="KeepCountBox"
@@ -97,14 +139,15 @@
         <!--  备份文件  -->
         <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10" Padding="14,10">
             <StackPanel>
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="备份文件" Margin="0,0,0,8" />
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{DynamicResource SettingsCardFiles}" Margin="0,0,0,8" />
                 <StackPanel Margin="0,0,0,8">
-                    <TextBlock Text="保存路径" />
-                    <TextBlock Style="{StaticResource SettingHintStyle}" Text="每个备份是一个 JSON 文件。换文件夹时现有备份会复制到新文件夹，原文件保留。" />
+                    <TextBlock Text="{DynamicResource SettingsBackupPath}" />
+                    <TextBlock Style="{StaticResource SettingHintStyle}" Text="{DynamicResource SettingsBackupPathHint}" />
                 </StackPanel>
                 <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
@@ -112,20 +155,48 @@
                         x:Name="BackupPathBox"
                         VerticalAlignment="Center"
                         MinWidth="260" />
-                    <Button
-                        x:Name="BrowseButton"
+                    <!--  只在路径有未确认的改动时出现  -->
+                    <StackPanel
+                        x:Name="PathCommitPanel"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         VerticalAlignment="Center"
-                        Click="OnBrowseClicked"
-                        Content="浏览…" />
+                        Orientation="Horizontal"
+                        Visibility="Collapsed">
+                        <Button
+                            x:Name="PathConfirmButton"
+                            Width="32"
+                            Padding="0"
+                            Click="OnPathConfirmClicked"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="14"
+                            ToolTip="{DynamicResource SettingsPathConfirm}"
+                            Content="&#xE73E;" />
+                        <Button
+                            x:Name="PathCancelButton"
+                            Width="32"
+                            Margin="6,0,0,0"
+                            Padding="0"
+                            Click="OnPathCancelClicked"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="14"
+                            ToolTip="{DynamicResource SettingsPathRevert}"
+                            Content="&#xE711;" />
+                    </StackPanel>
                     <Button
-                        x:Name="OpenFolderButton"
+                        x:Name="BrowseButton"
                         Grid.Column="2"
                         Margin="8,0,0,0"
                         VerticalAlignment="Center"
+                        Click="OnBrowseClicked"
+                        Content="{DynamicResource SettingsBrowse}" />
+                    <Button
+                        x:Name="OpenFolderButton"
+                        Grid.Column="3"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center"
                         Click="OnOpenFolderClicked"
-                        Content="打开" />
+                        Content="{DynamicResource SettingsOpen}" />
                 </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -137,7 +208,7 @@
                         VerticalAlignment="Center"
                         Margin="0,0,10,0"
                         Click="OnDefaultPathClicked"
-                        Content="用默认路径"
+                        Content="{DynamicResource SettingsDefaultPath}"
                         FontSize="12"
                         Padding="10,3" />
                     <TextBlock
@@ -153,7 +224,7 @@
         <!--  启动与提醒  -->
         <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10" Padding="14,10">
             <StackPanel>
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="启动与提醒" Margin="0,0,0,10" />
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{DynamicResource SettingsCardStartup}" Margin="0,0,0,10" />
 
                 <Grid Margin="0,0,0,4">
                     <Grid.ColumnDefinitions>
@@ -161,8 +232,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="开机自启动" />
-                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="登录后自动运行本程序，随时都能恢复布局。" />
+                        <TextBlock Text="{DynamicResource SettingsAutoStart}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="{DynamicResource SettingsAutoStartHint}" />
                     </StackPanel>
                     <ToggleButton
                         x:Name="AutoStartSwitch"
@@ -183,8 +254,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="桌面开启「自动排列图标」时提醒" />
-                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="该选项会让 Explorer 在恢复后立刻重排图标，提醒会说明怎么关掉它。" />
+                        <TextBlock Text="{DynamicResource SettingsAutoArrangeWarn}" />
+                        <TextBlock Style="{StaticResource SettingHintStyle}" Text="{DynamicResource SettingsAutoArrangeWarnHint}" />
                     </StackPanel>
                     <ToggleButton
                         x:Name="AutoArrangeWarnSwitch"
@@ -199,20 +270,20 @@
         <!--  关于  -->
         <Border Style="{StaticResource CardBorderStyle}" Padding="14,10">
             <StackPanel>
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="关于" Margin="0,0,0,10" />
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{DynamicResource SettingsCardAbout}" Margin="0,0,0,10" />
 
                 <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock VerticalAlignment="Center" Text="版本号" />
+                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource SettingsVersion}" />
                     <TextBlock
                         x:Name="VersionText"
                         Grid.Column="1"
                         VerticalAlignment="Center"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Foreground="{StaticResource TextFillColorSecondaryBrush}" />
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </Grid>
 
                 <Grid>
@@ -220,7 +291,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock VerticalAlignment="Center" Text="GitHub 仓库" />
+                    <TextBlock VerticalAlignment="Center" Text="{DynamicResource SettingsRepo}" />
                     <TextBlock
                         Grid.Column="1"
                         VerticalAlignment="Center"
@@ -229,12 +300,19 @@
                             x:Name="RepoLink"
                             NavigateUri="https://github.com/heartdance/DesktopLayout"
                             RequestNavigate="OnRepoLinkNavigate"
-                            Foreground="{StaticResource AccentFillColorDefaultBrush}"
+                            Foreground="{DynamicResource AccentFillColorDefaultBrush}"
                             TextDecorations="{x:Null}">
                         </Hyperlink>
                     </TextBlock>
                 </Grid>
             </StackPanel>
         </Border>
+
+        <!--  修改即生效后的结果行,平时收起  -->
+        <TextBlock
+            x:Name="StatusText"
+            Margin="0,8,0,0"
+            Style="{StaticResource SettingHintStyle}"
+            Visibility="Collapsed" />
     </StackPanel>
 </UserControl>

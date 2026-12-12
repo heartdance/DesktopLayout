@@ -1,4 +1,5 @@
 using System.Windows;
+using DesktopLayout.Services;
 
 namespace DesktopLayout;
 
@@ -11,6 +12,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // The language tables and the palette have to be merged before the first window parses its XAML.
+        var settings = AppSettingsStore.Load();
+        Loc.Initialize(settings.Language);
+        ThemeService.Initialize(settings.Theme);
+
         new MainWindow().Show();
     }
 }

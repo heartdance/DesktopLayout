@@ -1,53 +1,69 @@
-这是一个windows桌面图标布局备份与恢复相关的应用。
+# DesktopLayout
 
-支持以下功能：
+Windows 桌面图标布局备份与恢复工具。免安装，产物约 2 MB，无需额外运行库。
 
-- 备份桌面现有图标布局
-- 以列表展示所有备份的桌面图标布局
-- 展示每个备份布局的预览
-- 从备份中恢复当前桌面图标布局
-- 设置弹窗（右上角「设置」）：
-  - 新增图标放到哪个角落
-  - 桌面尺寸变化时是否按比例缩放
-  - 恢复前是否自动备份当前布局，以及自动备份的保留数量
-  - 备份文件的保存路径（可浏览选择，换文件夹时现有备份会复制过去）
-  - 开机自启动（在当前用户的「启动」文件夹里放一个快捷方式）
-  - 桌面开启「自动排列图标」时是否提醒
+## 功能
 
-注意事项：
+- 备份 / 恢复桌面图标布局，列表管理多个备份，支持带壁纸与图标的布局预览
+- 设置项：
+  - 语言（中 / 英 / 跟随系统，即时生效）
+  - 主题（浅色 / 深色 / 跟随系统，标题栏一并跟随）
+  - 外来图标归置角落、桌面尺寸变化时按比例缩放
+  - 恢复前自动备份及保留份数
+  - 备份保存路径（换目录时自动迁移现有备份）
+  - 开机自启动、自动排列图标提醒
+- 数据位置：设置 `%LOCALAPPDATA%\DesktopLayout\settings.json`，备份 `%LOCALAPPDATA%\DesktopLayout\Backups\*.json`
 
-- 当备份的布局中存在当前桌面不存在的图标，则忽略此图标
-- 当当前桌面存在备份的布局中不存在的图标，则统一放置在角落
-- 设置保存在 `%LOCALAPPDATA%\DesktopLayout\settings.json`，备份默认为 `%LOCALAPPDATA%\DesktopLayout\Backups\*.json`
+## 行为约定
+
+- 备份里有、当前桌面没有的图标：忽略
+- 当前桌面有、备份里没有的图标：归入指定角落
+- 自启动快捷方式绑定 exe 当前路径；exe 移动后需到设置里重开一次自启动刷新
+
+## 技术栈
+
+- **WPF** on **.NET Framework 4.8**（`net48`）：Win10/11 自带，无需证书或运行库，产物小、免安装
+- 界面为原生 WPF，无第三方控件库；Fluent 样式、明暗主题、中英文案全部手写资源字典
+- 桌面图标读写走原生 shell API；设置/备份用 `System.Text.Json`
+- 语言与主题采用运行时替换 `ResourceDictionary` 的方式热切换，无需重启
+
+## 项目结构
+
+```
+DesktopLayout/
+├── MainPage.xaml(.cs)        主窗口：备份列表与操作
+├── MainWindow.xaml(.cs)      窗口外壳、标题栏
+├── App.xaml(.cs)             启动时初始化主题与语言
+├── Controls/                 SettingsView / DialogWindow / InfoBar / LayoutPreview
+├── Services/                 布局读写、备份、设置、自启动、Loc(语言)、ThemeService(主题)
+├── Theme/                    Fluent.xaml 样式 + Palette.{Light,Dark} + Strings.{zh,en}
+├── installer/DesktopLayout.iss   Inno Setup 安装脚本
+├── design/icons/build.ps1        从矢量重生成 AppIcon.ico
+├── Polyfill.cs               net48 缺失 API 的等价实现（MathX 等）
+└── DesktopLayout.csproj      目标框架 net48、版本号 <Version>
+```
+
+## 开发
+
+```powershell
+dotnet run                # 直接编译并启动调试
+```
+
+仅需 .NET SDK（自带 net48 参考程序集），无需其它工具链。版本号在 `DesktopLayout.csproj` 的 `<Version>`（「关于」页运行时读取）与 `installer\DesktopLayout.iss` 的 `MyAppVersion` 两处，发版时一并改。
 
 ## 打包发布
 
-本应用是 **WPF + .NET Framework 4.8**。4.8 在 Windows 10 / 11 上是系统自带的，
-所以产物**不需要证书、不需要再装任何运行库**。发布分两种形态：
-
-- **免安装版**：zip 打包 `bin\Release\net48\` 整个目录，解压双击 `DesktopLayout.exe` 即用
-- **安装版**：Inno Setup 打成单个 `setup.exe`，带卸载器和快捷方式
-
-构建只需要 .NET SDK（`dotnet --version`，SDK 11 即可，它带 net48 引用程序集）。
-
-### 构建
+发布前先构建（勿用 `bin\Debug` 的产物）：
 
 ```powershell
-dotnet build .\DesktopLayout.csproj -c Release
+dotnet build .\DesktopLayout.csproj -c Release   # 产物 bin\Release\net48\
 ```
 
-产物在 `bin\Release\net48\`，整个目录约 **2 MB**：
+产物目录约 2 MB，主程序 `DesktopLayout.exe` 连同 `System.Text.Json.dll` 等传递依赖，exe 与这些 dll 必须同目录。在此之上出两种形态：
 
-- `DesktopLayout.exe`（约 720 KB，主程序）
-- `System.Text.Json.dll` 等几个 NuGet 依赖的托管 dll（net48 不自带 System.Text.Json，
-  其余 `System.Buffers`/`System.Memory`/`System.ValueTuple` 等是它的传递依赖）
+### 免安装版（zip）
 
-exe 和这些 dll 必须放在一起。已在 Windows 11 实测：
-桌面图标读取、备份/恢复、布局预览、设置、开机自启动全部正常。
-
-### 免安装版
-
-把 `bin\Release\net48\` 压成 zip 即可发布：
+直接把产物目录压成 zip，解压双击 `DesktopLayout.exe` 即用：
 
 ```powershell
 Compress-Archive -Path .\bin\Release\net48\* -DestinationPath .\bin\DesktopLayout-portable.zip
@@ -55,36 +71,15 @@ Compress-Archive -Path .\bin\Release\net48\* -DestinationPath .\bin\DesktopLayou
 
 ### 安装版（Inno Setup）
 
-脚本在 `installer\DesktopLayout.iss`，先装 Inno Setup 6（`winget install JRSoftware.InnoSetup`），再：
+用 Inno Setup 6 编译 `installer\DesktopLayout.iss`（需先装：`winget install JRSoftware.InnoSetup`）：
 
 ```powershell
-# winget 装的是当前用户目录，官方安装包装在 Program Files (x86)，按实际位置调
+# ISCC.exe 位置随安装方式而异：
+#   winget 装：%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe
+#   官方安装包：C:\Program Files (x86)\Inno Setup 6\ISCC.exe
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" .\installer\DesktopLayout.iss
 ```
 
-产物是 `bin\Installer\DesktopLayout-Setup-<版本>.exe`（约 2.7 MB）。向导界面是简体中文
-（需要把 `ChineseSimplified.isl` 放到 Inno 安装目录的 `Languages\` 下，官方安装包不带，脚本注释里有下载链接）。
-用户可以在向导里选「为当前用户安装」或「为所有用户安装」，前者**不需要管理员权限**——
-应用的数据都在 `%LOCALAPPDATA%`，per-user 安装完全够用。
+输出 `bin\Installer\DesktopLayout-Setup-<版本>.exe`（约 2.7 MB），自带卸载器、开始菜单/桌面快捷方式与「安装完直接运行」。用户可在向导里选「为当前用户 / 为所有用户」，前者不需管理员——应用数据都在 `%LOCALAPPDATA%`，per-user 足够。
 
-为什么用 exe（Inno Setup）而不是 MSI：MSI 的优势在企业域策略批量部署，
-对这个 2 MB 的单机小工具来说 WiX 的学习和维护成本不值当；Inno 几十行脚本就有
-中文向导、卸载器、开始菜单/桌面快捷方式和「安装完直接运行」。MSIX 已从本项目移除，不再走那条路。
-
-### 想要更小的产物
-
-- 体积几乎全在 `System.Text.Json.dll`（约 640 KB）。换 `Newtonsoft.Json` 或直接手写序列化能省掉它，
-  但对一个 2 MB 的工具意义不大。
-- 想要真·单文件 exe，可用 Costura.Fody 把这些 dll 嵌进 exe，或 `ILMerge`/`ILRepack` 合并。
-  当前没做，因为目录已经很小，单文件反而拖慢启动。
-
-### 开机自启动
-
-`Services/AutoStartManager.cs` 在「启动」文件夹放一个指向 exe 自身路径（`Process.MainModule.FileName`）
-的快捷方式。**exe 目录一旦移动，快捷方式就指向旧路径失效**，需要重新打开设置里的自启动开关刷新。
-
-### 常见坑
-
-- net48 缺一些新 BCL API，已用 `PolySharp`（records / `required` / 集合表达式等语言特性）
-  和根命名空间下的 `MathX`（`Math.Clamp` 的等价实现）补齐；`Enum.IsDefined` 用非泛型重载。
-- `dotnet run` 用于开发调试，别拿 `bin\Debug` 里的 exe 当发布产物。
+简体中文向导需自备 `ChineseSimplified.isl`（官方安装包不带，可从 Inno 第三方翻译仓库下载），放到 Inno 安装目录的 `Languages\` 下；没有该文件则删除脚本 `[Languages]` 一节退回英文向导。

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!--
+        English strings. The key set must stay identical to Strings.zh.xaml; a key missing here falls
+        back to the Chinese value rather than rendering blank.
+    -->
+
+    <!--  Shared  -->
+    <sys:String x:Key="AppTitle">Desktop Icon Layout</sys:String>
+    <sys:String x:Key="CommonSave">Save</sys:String>
+    <sys:String x:Key="CommonListSep">, </sys:String>
+    <sys:String x:Key="CommonDotSep"> · </sys:String>
+    <sys:String x:Key="CommonNoteSep">; </sys:String>
+    <sys:String x:Key="CommonSentence">{0}.</sys:String>
+    <sys:String x:Key="DialogOk">OK</sys:String>
+    <sys:String x:Key="DialogCancel">Cancel</sys:String>
+
+    <!--  Main page: header and list  -->
+    <sys:String x:Key="MainBackupButton">Back up current layout</sys:String>
+    <sys:String x:Key="MainRefreshButton">Reload</sys:String>
+    <sys:String x:Key="MainSettingsButton">Settings</sys:String>
+    <sys:String x:Key="MainBackupListHeader">Backups</sys:String>
+    <sys:String x:Key="MainSelectAll">Select all</sys:String>
+    <sys:String x:Key="MainSelectAllTooltip">Ctrl+click adds one backup at a time; Shift+click selects a range.</sys:String>
+    <sys:String x:Key="MainClearSelection">Clear selection</sys:String>
+    <sys:String x:Key="MainSelectedCount">{0} selected</sys:String>
+    <sys:String x:Key="MainDesktopLoading">Reading the desktop…</sys:String>
+    <sys:String x:Key="MainBusy">Talking to the desktop icons…</sys:String>
+    <sys:String x:Key="MainReadFailedTitle">Can't read the desktop</sys:String>
+    <sys:String x:Key="MainReadFailedStatus">Failed to read the desktop icons</sys:String>
+    <sys:String x:Key="MainBackupsLoading">Loading backups…</sys:String>
+    <sys:String x:Key="MainBackupLoadFailed">Failed to load backups</sys:String>
+    <sys:String x:Key="MainStatusWithScreen">{0} icons on the desktop · {1}×{2} at {3}% scaling</sys:String>
+    <sys:String x:Key="MainStatusScaleOnly">{0} icons on the desktop · {1}% scaling</sys:String>
+    <sys:String x:Key="MainAutoArrangeTitle">Auto arrange is on</sys:String>
+    <sys:String x:Key="MainAutoArrangeMessage">The desktop has "Auto arrange icons" turned on, so Explorer re-sorts the icons right after a restore. Turn it off in the desktop's right-click View menu, then choose "Reload".</sys:String>
+
+    <!--  Main page: detail pane  -->
+    <sys:String x:Key="MainSelectBackup">Select a backup</sys:String>
+    <sys:String x:Key="MainDetailEmptyListHint">If the list is empty, choose "Back up current layout" to save the desktop as it is now.</sys:String>
+    <sys:String x:Key="MainDetailNoBackups">No backups yet</sys:String>
+    <sys:String x:Key="MainDetailNoBackupsHint">Choose "Back up current layout" to save where the icons sit right now.</sys:String>
+    <sys:String x:Key="MainDetailSelectHint">The preview shows where each icon sits on the desktop.</sys:String>
+    <sys:String x:Key="MainDetailMultiTitle">{0} backups selected</sys:String>
+    <sys:String x:Key="MainDetailMultiHint">Restoring and renaming work on one backup at a time.</sys:String>
+    <sys:String x:Key="MainPreviewCaption">Layout preview</sys:String>
+    <sys:String x:Key="MainPreviewSelectHint">Select a backup to see its layout preview</sys:String>
+    <sys:String x:Key="MainPreviewMultiSelected">{0} backups selected — clear the multi-selection to see a preview</sys:String>
+    <sys:String x:Key="MainRestoreButton">Restore this layout</sys:String>
+    <sys:String x:Key="MainRenameButton">Rename</sys:String>
+    <sys:String x:Key="MainDeleteButton">Delete</sys:String>
+    <sys:String x:Key="MainDeleteLabelBatch">Delete these {0}</sys:String>
+    <sys:String x:Key="MainDeleteTooltip">You can also press Delete on a selected backup.</sys:String>
+    <sys:String x:Key="MainDetailScreen">{0}×{1} at {2}% scaling</sys:String>
+    <sys:String x:Key="MainDetailIconArea">Icon area {0}×{1}</sys:String>
+    <sys:String x:Key="ModelIconsCount">{0} icons</sys:String>
+
+    <!--  Main page: results  -->
+    <sys:String x:Key="MainBackupDoneTitle">Backup complete</sys:String>
+    <sys:String x:Key="MainBackupSaved">Saved "{0}" with {1} icons.</sys:String>
+    <sys:String x:Key="MainBackupFailedTitle">Backup failed</sys:String>
+    <sys:String x:Key="MainRestoreFailedTitle">Restore failed</sys:String>
+    <sys:String x:Key="MainRestoreDoneTitle">Restore complete</sys:String>
+    <sys:String x:Key="MainRestoreWarnTitle">Restored, with notes</sys:String>
+    <sys:String x:Key="MainRestoreCount">Restored {0} icons</sys:String>
+    <sys:String x:Key="MainRestoreIgnored">Skipped {0} icons that are no longer on the desktop ({1})</sys:String>
+    <sys:String x:Key="MainRestoreCorner">Moved {0} new icons to {1} ({2})</sys:String>
+    <sys:String x:Key="MainRestoreRescaled">The desktop size changed since the backup, so positions were scaled</sys:String>
+    <sys:String x:Key="MainNamesMore"> … {0} in total</sys:String>
+    <sys:String x:Key="MainDeleteTitleSingle">Delete backup</sys:String>
+    <sys:String x:Key="MainDeleteTitleBatch">Delete {0} backups</sys:String>
+    <sys:String x:Key="MainDeleteBodySingle">Delete "{0}"? This can't be undone.</sys:String>
+    <sys:String x:Key="MainDeleteBodyBatch">Delete the {0} selected backups? This can't be undone.</sys:String>
+    <sys:String x:Key="MainDeleteConfirmSingle">Delete</sys:String>
+    <sys:String x:Key="MainDeleteConfirmBatch">Delete {0}</sys:String>
+    <sys:String x:Key="MainDeleteListItem">· {0}</sys:String>
+    <sys:String x:Key="MainDeleteListTotal">· … {0} in total</sys:String>
+    <sys:String x:Key="MainDeleteDoneTitle">Delete complete</sys:String>
+    <sys:String x:Key="MainDeleteFailedTitle">Delete failed</sys:String>
+    <sys:String x:Key="MainDeleteNothingDeleted">No backup file was deleted.</sys:String>
+    <sys:String x:Key="MainDeleteFailedItem">{0}: {1}</sys:String>
+    <sys:String x:Key="MainDeleteSingleDone">Deleted "{0}".</sys:String>
+    <sys:String x:Key="MainDeleteBatchDone">Deleted {0} backups.</sys:String>
+    <sys:String x:Key="MainDeletePartialTitle">Deleted, with notes</sys:String>
+    <sys:String x:Key="MainDeletePartial">{0}{1} more could not be deleted ({2}).</sys:String>
+    <sys:String x:Key="MainRenameTitle">Rename backup</sys:String>
+
+    <!--  Main page: settings results  -->
+    <sys:String x:Key="MainSettingsDialogTitle">Settings</sys:String>
+    <sys:String x:Key="MainSettingCopiedBackups">Copied {0} backups to "{1}"; the originals stay where they are</sys:String>
+    <sys:String x:Key="MainSettingMovedFolder">Backups now saved to "{0}"</sys:String>
+    <sys:String x:Key="MainSettingAutoStartOn">Start on startup turned on</sys:String>
+    <sys:String x:Key="MainSettingAutoStartOff">Start on startup turned off</sys:String>
+
+    <!--  Settings dialog  -->
+    <sys:String x:Key="SettingsCardGeneral">General</sys:String>
+    <sys:String x:Key="SettingsCardRestore">Restore</sys:String>
+    <sys:String x:Key="SettingsNewIcons">Put new icons in</sys:String>
+    <sys:String x:Key="SettingsNewIconsHint">Desktop icons the backup doesn't know about are packed into this corner when restoring.</sys:String>
+    <sys:String x:Key="SettingsRescale">Scale when the desktop size changes</sys:String>
+    <sys:String x:Key="SettingsRescaleHint">After a monitor or resolution change, icon positions are scaled to the new desktop size.</sys:String>
+    <sys:String x:Key="SettingsAutoBackup">Back up before every restore</sys:String>
+    <sys:String x:Key="SettingsAutoBackupHint">Each restore saves the current desktop first, so a wrong one can be undone.</sys:String>
+    <sys:String x:Key="SettingsKeepCount">Automatic backups to keep</sys:String>
+    <sys:String x:Key="SettingsKeepCountHint">Automatic backups past this count are removed; manual backups are never touched.</sys:String>
+    <sys:String x:Key="SettingsCardFiles">Backup files</sys:String>
+    <sys:String x:Key="SettingsBackupPath">Save location</sys:String>
+    <sys:String x:Key="SettingsBackupPathHint">Every backup is one JSON file. Changing folders copies the existing backups over and leaves the originals in place.</sys:String>
+    <sys:String x:Key="SettingsBrowse">Browse…</sys:String>
+    <sys:String x:Key="SettingsPathConfirm">Use this path</sys:String>
+    <sys:String x:Key="SettingsPathRevert">Revert the change</sys:String>
+    <sys:String x:Key="SettingsOpen">Open</sys:String>
+    <sys:String x:Key="SettingsDefaultPath">Use default</sys:String>
+    <sys:String x:Key="SettingsCardStartup">Startup and reminders</sys:String>
+    <sys:String x:Key="SettingsLanguage">Language</sys:String>
+    <sys:String x:Key="SettingsLanguageHint">Interface language. Applies as soon as you switch it.</sys:String>
+    <sys:String x:Key="SettingsTheme">Theme</sys:String>
+    <sys:String x:Key="SettingsThemeHint">Light or dark colors. Applies as soon as you switch it.</sys:String>
+    <sys:String x:Key="SettingsAutoStart">Start on startup</sys:String>
+    <sys:String x:Key="SettingsAutoStartHint">Runs the app after sign-in so a layout is always ready to restore.</sys:String>
+    <sys:String x:Key="SettingsAutoStartAvailable">Puts a shortcut in your Startup folder, where Task Manager's Startup list can also see it.</sys:String>
+    <sys:String x:Key="SettingsAutoStartUnavailable">The app's own path couldn't be resolved, so start on startup is unavailable.</sys:String>
+    <sys:String x:Key="SettingsAutoArrangeWarn">Warn when "Auto arrange icons" is on</sys:String>
+    <sys:String x:Key="SettingsAutoArrangeWarnHint">That option makes Explorer re-sort the icons right after a restore; the warning says how to turn it off.</sys:String>
+    <sys:String x:Key="SettingsCardAbout">About</sys:String>
+    <sys:String x:Key="SettingsVersion">Version</sys:String>
+    <sys:String x:Key="SettingsRepo">GitHub repository</sys:String>
+    <sys:String x:Key="SettingsUnknown">Unknown</sys:String>
+    <sys:String x:Key="SettingsFolderPicker">Choose the backup folder</sys:String>
+    <sys:String x:Key="SettingsFolderPickerFailed">Couldn't open the folder picker: {0}</sys:String>
+    <sys:String x:Key="SettingsPathEmpty">The path can't be empty.</sys:String>
+    <sys:String x:Key="SettingsPathCurrent">Holds {0} backups right now</sys:String>
+    <sys:String x:Key="SettingsPathMissingFolder">The folder doesn't exist yet; switching to it creates the folder and copies the {0} current backups there</sys:String>
+    <sys:String x:Key="SettingsPathEmptyFolder">Empty folder; switching copies the {0} current backups here</sys:String>
+    <sys:String x:Key="SettingsPathHasJson">{0} JSON files are already here; files with the same name aren't overwritten</sys:String>
+
+    <!--  Preview  -->
+    <sys:String x:Key="PreviewEmptyBackup">This backup has no icons</sys:String>
+    <sys:String x:Key="PreviewIgnoredIcon">{0} (no longer on the desktop, so restoring skips it)</sys:String>
+    <sys:String x:Key="PreviewPositionIcon">{0} ({1}, {2})</sys:String>
+
+    <!--  Model display  -->
+    <sys:String x:Key="ModelAutoLabel">Auto</sys:String>
+    <sys:String x:Key="ModelUnknownTime">Unknown time</sys:String>
+    <sys:String x:Key="ModelSummaryScreen">{0} icons · {1}×{2} @{3}%</sys:String>
+    <sys:String x:Key="ModelSummaryArea">{0} icons · {1}×{2}</sys:String>
+
+    <!--  Names for enum values  -->
+    <sys:String x:Key="EnumCornerTopLeft">Top-left</sys:String>
+    <sys:String x:Key="EnumCornerTopRight">Top-right</sys:String>
+    <sys:String x:Key="EnumCornerBottomLeft">Bottom-left</sys:String>
+    <sys:String x:Key="EnumCornerBottomRight">Bottom-right</sys:String>
+    <sys:String x:Key="EnumIconSizeLarge">Large icons</sys:String>
+    <sys:String x:Key="EnumIconSizeMedium">Medium icons</sys:String>
+    <sys:String x:Key="EnumIconSizeSmall">Small icons</sys:String>
+    <sys:String x:Key="LanguageOptionSystem">System default</sys:String>
+    <sys:String x:Key="LanguageOptionZh">简体中文</sys:String>
+    <sys:String x:Key="LanguageOptionEn">English</sys:String>
+    <sys:String x:Key="ThemeOptionSystem">System default</sys:String>
+    <sys:String x:Key="ThemeOptionLight">Light</sys:String>
+    <sys:String x:Key="ThemeOptionDark">Dark</sys:String>
+
+    <!--  Errors and warnings  -->
+    <sys:String x:Key="ErrorPathEmpty">The backup save path can't be empty.</sys:String>
+    <sys:String x:Key="ErrorPathInvalid">"{0}" isn't a valid path.</sys:String>
+    <sys:String x:Key="ErrorPathIsFile">"{0}" is a file. Choose a folder instead.</sys:String>
+    <sys:String x:Key="ErrorPathUnusable">"{0}" can't be used: {1}</sys:String>
+    <sys:String x:Key="ErrorNoStartupFolder">The current user's Startup folder couldn't be found, so start on startup is unavailable.</sys:String>
+    <sys:String x:Key="ErrorShortcutNotRemoved">The shortcut in the Startup folder couldn't be deleted.</sys:String>
+    <sys:String x:Key="ErrorNoAppPath">The app's own startup path couldn't be resolved, so start on startup is unavailable.</sys:String>
+    <sys:String x:Key="ErrorShortcutNotWritten">The shortcut wasn't written to the Startup folder.</sys:String>
+    <sys:String x:Key="ErrorAutoStartFailed">Setting up start on startup failed: {0}</sys:String>
+    <sys:String x:Key="ErrorNoScriptHost">WScript.Shell isn't available, so the startup shortcut can't be created.</sys:String>
+    <sys:String x:Key="ErrorScriptHostFailed">WScript.Shell couldn't be started.</sys:String>
+    <sys:String x:Key="ErrorNoDesktopView">The desktop icon view wasn't found (Progman / SHELLDLL_DefView / SysListView32).</sys:String>
+    <sys:String x:Key="ErrorNoExplorerPid">The Explorer process ID couldn't be determined.</sys:String>
+    <sys:String x:Key="ErrorNeed64Bit">The app has to run as 64 bit (x64 / ARM64) to read the desktop icons.</sys:String>
+    <sys:String x:Key="ErrorOpenExplorer">The Explorer process (PID {0}) couldn't be opened. Don't run this app as administrator.</sys:String>
+    <sys:String x:Key="ErrorAllocMemory">Memory couldn't be allocated in the Explorer process.</sys:String>
+    <sys:String x:Key="WarnAutoArrangeRestore">The desktop has "Auto arrange icons" turned on, so Explorer re-sorts the icons immediately. Turn it off before restoring.</sys:String>
+    <sys:String x:Key="WarnMoveFailed">{0} icons couldn't be moved (they may fall outside the desktop).</sys:String>
+</ResourceDictionary>

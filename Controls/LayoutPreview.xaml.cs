@@ -17,7 +17,10 @@ public sealed partial class LayoutPreview : UserControl
 
     private IReadOnlyList<IconPlacement> _icons = Empty;
     private HashSet<string> _ignored = new(StringComparer.OrdinalIgnoreCase);
-    private string _placeholder = "选择一个备份即可查看布局预览";
+
+    // The placeholder is kept as a key so a language switch redraws it; the page picks the wording.
+    private string _placeholderKey = "MainPreviewSelectHint";
+    private object[] _placeholderArgs = [];
     private int _viewWidth;
     private int _viewHeight;
     private int _cellWidth;
@@ -30,6 +33,10 @@ public sealed partial class LayoutPreview : UserControl
     {
         InitializeComponent();
         SizeChanged += (_, _) => Rebuild();
+
+        // Lives with the page, so the static events are never a leak here.
+        Loc.LanguageChanged += (_, _) => Rebuild();
+        ThemeService.ThemeChanged += (_, _) => Rebuild();
     }
 
     public void Show(
@@ -61,15 +68,18 @@ public sealed partial class LayoutPreview : UserControl
         _ignored = ignoredNames is null
             ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             : new HashSet<string>(ignoredNames, StringComparer.OrdinalIgnoreCase);
-        _placeholder = icons.Count == 0 ? "这个备份里没有图标" : "选择一个备份即可查看布局预览";
+        _placeholderKey = icons.Count == 0 ? "PreviewEmptyBackup" : "MainPreviewSelectHint";
+        _placeholderArgs = [];
         Rebuild();
     }
 
-    public void Clear(string message)
+    /// <summary>Empties the canvas and shows <paramref name="key"/> in its place.</summary>
+    public void Clear(string key, params object[] args)
     {
         _icons = Empty;
         _ignored = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        _placeholder = message;
+        _placeholderKey = key;
+        _placeholderArgs = args;
         Rebuild();
     }
 
@@ -82,7 +92,7 @@ public sealed partial class LayoutPreview : UserControl
         Surface.Clip = new RectangleGeometry { Rect = new Rect(0, 0, width, height) };
         if (_viewWidth <= 0 || _viewHeight <= 0 || width <= 0 || height <= 0)
         {
-            Placeholder.Text = _placeholder;
+            Placeholder.Text = Loc.Format(_placeholderKey, _placeholderArgs);
             Placeholder.Visibility = Visibility.Visible;
             return;
         }
@@ -98,7 +108,7 @@ public sealed partial class LayoutPreview : UserControl
 
         if (_icons.Count == 0)
         {
-            Placeholder.Text = _placeholder;
+            Placeholder.Text = Loc.Format(_placeholderKey, _placeholderArgs);
             Placeholder.Visibility = Visibility.Visible;
             return;
         }
@@ -194,8 +204,8 @@ public sealed partial class LayoutPreview : UserControl
         }
 
         ToolTipService.SetToolTip(tile, ignored
-            ? $"{icon.Name}（桌面已不存在此图标，恢复时将被忽略）"
-            : $"{icon.Name}（{icon.X}, {icon.Y}）");
+            ? Loc.Format("PreviewIgnoredIcon", icon.Name)
+            : Loc.Format("PreviewPositionIcon", icon.Name, icon.X, icon.Y));
 
         Canvas.SetLeft(tile, originX + (icon.X * scale));
         Canvas.SetTop(tile, originY + (icon.Y * scale));

@@ -46,7 +46,7 @@ public static class AutoStartManager
         var path = ShortcutPath;
         if (path is null)
         {
-            return "找不到当前用户的启动文件夹，开机自启动不可用。";
+            return Loc.Get("ErrorNoStartupFolder");
         }
 
         try
@@ -58,13 +58,13 @@ public static class AutoStartManager
                     File.Delete(path);
                 }
 
-                return File.Exists(path) ? "启动文件夹里的快捷方式无法删除。" : ClearRegistryLeftover();
+                return File.Exists(path) ? Loc.Get("ErrorShortcutNotRemoved") : ClearRegistryLeftover();
             }
 
             var target = LaunchTarget;
             if (!target.HasValue)
             {
-                return "无法确定本程序的启动路径，开机自启动不可用。";
+                return Loc.Get("ErrorNoAppPath");
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -72,14 +72,14 @@ public static class AutoStartManager
 
             if (!File.Exists(path))
             {
-                return "快捷方式没有写入启动文件夹。";
+                return Loc.Get("ErrorShortcutNotWritten");
             }
 
             return ClearRegistryLeftover();
         }
         catch (Exception ex)
         {
-            return $"设置开机自启动失败：{ex.GetBaseException().Message}";
+            return Loc.Format("ErrorAutoStartFailed", ex.GetBaseException().Message);
         }
     }
 
@@ -109,10 +109,10 @@ public static class AutoStartManager
     private static void WriteShortcut(string path, (string Target, string Arguments) launch)
     {
         var shellType = Type.GetTypeFromProgID("WScript.Shell")
-                        ?? throw new DesktopLayoutException("系统里没有 WScript.Shell，无法创建启动快捷方式。");
+                        ?? throw new DesktopLayoutException(Loc.Get("ErrorNoScriptHost"));
 
         dynamic shell = Activator.CreateInstance(shellType)
-                        ?? throw new DesktopLayoutException("无法启动 WScript.Shell。");
+                        ?? throw new DesktopLayoutException(Loc.Get("ErrorScriptHostFailed"));
 
         try
         {
@@ -120,7 +120,7 @@ public static class AutoStartManager
             shortcut.TargetPath = launch.Target;
             shortcut.Arguments = launch.Arguments;
             shortcut.WorkingDirectory = Path.GetDirectoryName(launch.Target) ?? string.Empty;
-            shortcut.Description = "桌面图标布局";
+            shortcut.Description = Loc.Get("AppTitle");
             shortcut.Save();
         }
         finally

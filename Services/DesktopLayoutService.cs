@@ -201,11 +201,11 @@ public sealed class DesktopLayoutService
 
         if (view.AutoArrange)
         {
-            report = report with { Warning = "桌面开启了「自动排列图标」，Explorer 会立刻把图标重新排好。请先关闭该选项再恢复。" };
+            report = report with { Warning = Loc.Get("WarnAutoArrangeRestore") };
         }
         else if (failed > 0)
         {
-            report = report with { Warning = $"有 {failed} 个图标无法移动（可能超出了桌面范围）。" };
+            report = report with { Warning = Loc.Format("WarnMoveFailed", failed) };
         }
 
         return report;
@@ -300,7 +300,7 @@ public sealed class DesktopLayoutService
         var listView = WaitForDesktopListView();
         if (listView == IntPtr.Zero)
         {
-            throw new DesktopLayoutException("找不到桌面图标视图（Progman / SHELLDLL_DefView / SysListView32）。");
+            throw new DesktopLayoutException(Loc.Get("ErrorNoDesktopView"));
         }
 
         return new DesktopView(listView);
@@ -618,12 +618,12 @@ public sealed class DesktopLayoutService
             NativeMethods.GetWindowThreadProcessId(listView, out var processId);
             if (processId == 0)
             {
-                throw new DesktopLayoutException("无法确定 Explorer 的进程 ID。");
+                throw new DesktopLayoutException(Loc.Get("ErrorNoExplorerPid"));
             }
 
             if (!Environment.Is64BitProcess)
             {
-                throw new DesktopLayoutException("需要以 64 位方式运行本程序（x64 / ARM64）才能读取桌面图标。");
+                throw new DesktopLayoutException(Loc.Get("ErrorNeed64Bit"));
             }
 
             const uint access = NativeMethods.PROCESS_VM_OPERATION | NativeMethods.PROCESS_VM_READ
@@ -632,7 +632,7 @@ public sealed class DesktopLayoutService
             if (process == IntPtr.Zero)
             {
                 throw new DesktopLayoutException(
-                    $"无法打开 Explorer 进程（PID {processId}）。请勿以管理员身份运行本程序。",
+                    Loc.Format("ErrorOpenExplorer", processId),
                     new Win32Exception(Marshal.GetLastWin32Error()));
             }
 
@@ -644,7 +644,7 @@ public sealed class DesktopLayoutService
             if (baseAddress == IntPtr.Zero)
             {
                 NativeMethods.CloseHandle(process);
-                throw new DesktopLayoutException("无法在 Explorer 进程中分配内存。",
+                throw new DesktopLayoutException(Loc.Get("ErrorAllocMemory"),
                     new Win32Exception(Marshal.GetLastWin32Error()));
             }
 

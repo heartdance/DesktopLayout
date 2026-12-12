@@ -12,9 +12,10 @@ using DesktopLayout.Services;
 namespace DesktopLayout.Controls;
 
 /// <summary>
-/// Body of the settings dialog, hosted by the page inside a <see cref="DialogWindow"/>. It only
-/// reads and writes its own controls: the page decides which changes mean copying backups to a new
-/// folder or touching the Windows startup entry, so that work stays on the page's worker thread.
+/// Body of the settings dialog, hosted by the page inside a <see cref="DialogWindow"/>. There is no
+/// save button: every control edit raises <see cref="Changed"/> and the page applies it right away.
+/// The view only reads and writes its own controls; what a change means on disk — copying backups to
+/// a new folder, touching the Windows startup entry — stays the page's worker-thread business.
 /// </summary>
 public sealed partial class SettingsView : UserControl
 {
@@ -23,17 +24,138 @@ public sealed partial class SettingsView : UserControl
 
     private string _originalBackupDirectory = AppSettings.DefaultBackupDirectory;
     private int _originalBackupCount;
+    private bool _loading;
+
+    // Set when the user confirms a typed path; lets exactly one ToSettings see the new text.
+    private bool _pathConfirmed;
+
+    /// <summary>The language rows, in <see cref="AppLanguage"/> order.</summary>
+    private static readonly string[] LanguageNames =
+    [
+        "LanguageOptionSystem", "LanguageOptionZh", "LanguageOptionEn",
+    ];
+
+    /// <summary>The theme rows, in <see cref="AppThemeMode"/> order.</summary>
+    private static readonly string[] ThemeNames =
+    [
+        "ThemeOptionSystem", "ThemeOptionLight", "ThemeOptionDark",
+    ];
+
+    /// <summary>Raised when the user edits an option, after the dialog first loads.</summary>
+    public event EventHandler? Changed;
 
     public SettingsView()
     {
         InitializeComponent();
-        CornerComboBox.ItemsSource = LayoutOptions.CornerNames;
+        RefreshCornerOptions();
+        RefreshLanguageOptions();
+        RefreshThemeOptions();
         AutoBackupSwitch.Checked += (_, _) => KeepCountBox.IsEnabled = AutoBackupSwitch.IsChecked == true;
         AutoBackupSwitch.Unchecked += (_, _) => KeepCountBox.IsEnabled = AutoBackupSwitch.IsChecked == true;
-        BackupPathBox.TextChanged += (_, _) => UpdateBackupPathHint();
+        BackupPathBox.TextChanged += (_, _) =>
+        {
+            UpdateBackupPathHint();
+            RefreshPathCommit();
+        };
+        CornerComboBox.SelectionChanged += (_, _) => NotifyChanged();
+        KeepCountBox.SelectionChanged += (_, _) => NotifyChanged();
+        LanguageComboBox.SelectionChanged += (_, _) => NotifyChanged();
+        ThemeComboBox.SelectionChanged += (_, _) => NotifyChanged();
+        RescaleSwitch.Click += (_, _) => NotifyChanged();
+        AutoBackupSwitch.Click += (_, _) => NotifyChanged();
+        AutoArrangeWarnSwitch.Click += (_, _) => NotifyChanged();
+        AutoStartSwitch.Click += (_, _) => NotifyChanged();
+        BackupPathBox.PreviewKeyDown += OnBackupPathKeyDown;
+        // The option labels and the two status lines are assigned from code, so a live language
+        // switch has to re-pick them; everything else uses DynamicResource and updates itself.
+        // Loc is static, so the hook has to come off when the dialog goes away.
+        Loc.LanguageChanged += OnLanguageChanged;
+        Unloaded += (_, _) => Loc.LanguageChanged -= OnLanguageChanged;
         PreviewMouseDown += OnPreviewMouseDown;
         VersionText.Text = AppVersion;
         RepoLink.Inlines.Add(new Run(RepositoryUrl));
+    }
+
+    private void NotifyChanged()
+    {
+        if (!_loading)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private bool PathPending => !AppSettingsStore.SameDirectory(_originalBackupDirectory, BackupPathBox.Text);
+
+    private void RefreshPathCommit()
+    {
+        PathCommitPanel.Visibility = PathPending ? Visibility.Visible : Visibility.Collapsed;
+        PathConfirmButton.IsEnabled = HasValidBackupDirectory;
+    }
+
+    // A typed path only takes effect through the confirm button (or Enter), never while typing.
+    private void TryCommitPath()
+    {
+        if (_loading || !PathPending || !HasValidBackupDirectory)
+        {
+            return;
+        }
+
+        _pathConfirmed = true;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnPathConfirmClicked(object sender, RoutedEventArgs e) => TryCommitPath();
+
+    private void OnPathCancelClicked(object sender, RoutedEventArgs e) => BackupPathBox.Text = _originalBackupDirectory;
+
+    private void OnBackupPathKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            TryCommitPath();
+        }
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        RefreshCornerOptions();
+        RefreshLanguageOptions();
+        RefreshThemeOptions();
+        AutoStartHint.Text = Loc.Get(AutoStartManager.IsSupported ? "SettingsAutoStartAvailable" : "SettingsAutoStartUnavailable");
+        UpdateBackupPathHint();
+    }
+
+    private void RefreshLanguageOptions()
+    {
+        var index = LanguageComboBox.SelectedIndex;
+        var wasLoading = _loading;
+        _loading = true;
+        LanguageComboBox.ItemsSource = LanguageNames.Select(Loc.Get).ToList();
+        LanguageComboBox.SelectedIndex = index;
+        _loading = wasLoading;
+    }
+
+    // The corner labels come from Loc, so a language switch has to re-assign them; the selection
+    // index is kept so the combo keeps showing the same corner in the new wording.
+    private void RefreshCornerOptions()
+    {
+        var index = CornerComboBox.SelectedIndex;
+        var wasLoading = _loading;
+        _loading = true;
+        CornerComboBox.ItemsSource = LayoutOptions.CornerNames;
+        CornerComboBox.SelectedIndex = index;
+        _loading = wasLoading;
+    }
+
+    private void RefreshThemeOptions()
+    {
+        var index = ThemeComboBox.SelectedIndex;
+        var wasLoading = _loading;
+        _loading = true;
+        ThemeComboBox.ItemsSource = ThemeNames.Select(Loc.Get).ToList();
+        ThemeComboBox.SelectedIndex = index;
+        _loading = wasLoading;
     }
 
     private const string RepositoryUrl = "github.com/heartdance/DesktopLayout";
@@ -48,7 +170,7 @@ public sealed partial class SettingsView : UserControl
                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
             if (info.Length == 0)
             {
-                return "未知";
+                return Loc.Get("SettingsUnknown");
             }
 
             var plus = info.IndexOf('+');
@@ -88,7 +210,19 @@ public sealed partial class SettingsView : UserControl
     {
         _originalBackupDirectory = settings.BackupDirectory;
         _originalBackupCount = backupCount;
+        _loading = true;
+        try
+        {
+            Load(settings);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
 
+    private void Load(AppSettings settings)
+    {
         CornerComboBox.SelectedIndex = MathX.Clamp((int)settings.ExtraIconCorner, 0, LayoutOptions.CornerNames.Length - 1);
         RescaleSwitch.IsChecked = settings.RescaleOnSizeChange;
         AutoBackupSwitch.IsChecked = settings.AutoBackupBeforeRestore;
@@ -101,26 +235,56 @@ public sealed partial class SettingsView : UserControl
 
         AutoStartSwitch.IsChecked = AutoStartManager.IsEnabled();
         AutoStartSwitch.IsEnabled = AutoStartManager.IsSupported;
-        AutoStartHint.Text = AutoStartManager.IsSupported
-            ? "在本用户的“启动”文件夹里放一个快捷方式，任务管理器的“启动”里可以看到。"
-            : "找不到本程序的启动路径，开机自启动不可用。";
+        AutoStartHint.Text = Loc.Get(AutoStartManager.IsSupported ? "SettingsAutoStartAvailable" : "SettingsAutoStartUnavailable");
+
+        LanguageComboBox.SelectedIndex = MathX.Clamp((int)Loc.ParsePreference(settings.Language), 0, LanguageNames.Length - 1);
+        ThemeComboBox.SelectedIndex = MathX.Clamp((int)ThemeService.ParsePreference(settings.Theme), 0, ThemeNames.Length - 1);
     }
 
-    /// <summary>The settings as they stand in the dialog right now.</summary>
-    public AppSettings ToSettings(AppSettings current) =>
-        current with
+    /// <summary>
+    /// The settings as they stand in the dialog right now. An unconfirmed path stays out of it, and
+    /// a confirmed one is consumed on the first read so later applies of other options can't repeat it.
+    /// </summary>
+    public AppSettings ToSettings(AppSettings current)
+    {
+        var directory = _pathConfirmed ? BackupPathBox.Text.Trim() : _originalBackupDirectory;
+        _pathConfirmed = false;
+        return current with
         {
             ExtraIconCorner = (ExtraIconCorner)CornerComboBox.SelectedIndex,
             RescaleOnSizeChange = RescaleSwitch.IsChecked == true,
             AutoBackupBeforeRestore = AutoBackupSwitch.IsChecked == true,
             AutomaticBackupKeepCount = KeepCount,
-            BackupDirectory = BackupPathBox.Text.Trim(),
+            BackupDirectory = directory,
             WarnAutoArrange = AutoArrangeWarnSwitch.IsChecked == true,
+            Language = Loc.PreferenceKey((AppLanguage)MathX.Clamp(
+                LanguageComboBox.SelectedIndex, 0, LanguageNames.Length - 1)),
+            Theme = ThemeService.PreferenceKey((AppThemeMode)MathX.Clamp(
+                ThemeComboBox.SelectedIndex, 0, ThemeNames.Length - 1)),
         };
+    }
 
     public bool AutoStartRequested => AutoStartSwitch.IsChecked == true;
 
-    public bool BackupDirectoryChanged => !AppSettingsStore.SameDirectory(_originalBackupDirectory, BackupPathBox.Text);
+    /// <summary>
+    /// Called after the page has saved the settings: the typed path becomes the new baseline, so the
+    /// hint under it describes the folder that is now in use instead of the one left behind.
+    /// </summary>
+    public void MarkApplied(AppSettings applied, int backupCount)
+    {
+        _originalBackupDirectory = applied.BackupDirectory;
+        _originalBackupCount = backupCount;
+        UpdateBackupPathHint();
+        RefreshPathCommit();
+    }
+
+    /// <summary>One-line result at the bottom of the page; empty text hides it, errors show in red.</summary>
+    public void ShowStatus(string text, bool isError)
+    {
+        StatusText.Text = text;
+        StatusText.Foreground = (Brush)FindResource(isError ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush");
+        StatusText.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     /// <summary>True when the typed path names a folder that can be used.</summary>
     public bool HasValidBackupDirectory
@@ -156,7 +320,7 @@ public sealed partial class SettingsView : UserControl
     {
         try
         {
-            using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = "选择备份保存文件夹" };
+            using var dialog = new System.Windows.Forms.FolderBrowserDialog { Description = Loc.Get("SettingsFolderPicker") };
             var current = BackupPathBox.Text.Trim();
             if (Directory.Exists(current))
             {
@@ -165,12 +329,13 @@ public sealed partial class SettingsView : UserControl
 
             if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK && dialog.SelectedPath.Length > 0)
             {
+                // Editing the box is only a draft now; the confirm row applies it.
                 BackupPathBox.Text = dialog.SelectedPath;
             }
         }
         catch (Exception ex)
         {
-            BackupPathHint.Text = $"无法打开文件夹选择器：{ex.GetBaseException().Message}";
+            BackupPathHint.Text = Loc.Format("SettingsFolderPickerFailed", ex.GetBaseException().Message);
         }
     }
 
@@ -195,13 +360,13 @@ public sealed partial class SettingsView : UserControl
         var path = BackupPathBox.Text.Trim();
         if (path.Length == 0)
         {
-            BackupPathHint.Text = "路径不能为空。";
+            BackupPathHint.Text = Loc.Get("SettingsPathEmpty");
             return;
         }
 
         if (AppSettingsStore.SameDirectory(_originalBackupDirectory, path))
         {
-            BackupPathHint.Text = $"当前存放着 {_originalBackupCount} 个备份";
+            BackupPathHint.Text = Loc.Format("SettingsPathCurrent", _originalBackupCount);
             return;
         }
 
@@ -209,14 +374,14 @@ public sealed partial class SettingsView : UserControl
         {
             if (!Directory.Exists(path))
             {
-                BackupPathHint.Text = $"文件夹还不存在，保存时会创建，并把现有 {_originalBackupCount} 个备份复制过去";
+                BackupPathHint.Text = Loc.Format("SettingsPathMissingFolder", _originalBackupCount);
                 return;
             }
 
             var existing = Directory.EnumerateFiles(path, "*.json").Count();
             BackupPathHint.Text = existing == 0
-                ? $"空文件夹，保存时会把现有 {_originalBackupCount} 个备份复制过去"
-                : $"已有 {existing} 个 JSON 文件，同名的不会被覆盖";
+                ? Loc.Format("SettingsPathEmptyFolder", _originalBackupCount)
+                : Loc.Format("SettingsPathHasJson", existing);
         }
         catch (Exception ex)
         {

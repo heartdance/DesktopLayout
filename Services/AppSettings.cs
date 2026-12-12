@@ -40,15 +40,34 @@ public sealed record AppSettings
     /// <summary>Warn when Explorer's own auto arrange would undo a restore.</summary>
     [JsonPropertyName("warnAutoArrange")]
     public bool WarnAutoArrange { get; init; } = true;
+
+    /// <summary>
+    /// "system", "zh" or "en". Kept as text so a hand edited value that matches none of them
+    /// cannot take the whole file down with it; <see cref="AppSettingsStore.Normalize"/> fixes it up.
+    /// </summary>
+    [JsonPropertyName("language")]
+    public string Language { get; init; } = "system";
+
+    /// <summary>
+    /// "system", "light" or "dark", same text-kept rationale as <see cref="Language"/>.
+    /// </summary>
+    [JsonPropertyName("theme")]
+    public string Theme { get; init; } = "system";
 }
 
 /// <summary>Corner labels shared by the settings UI and the restore report, in enum order.</summary>
 public static class LayoutOptions
 {
-    public static readonly string[] CornerNames = ["左上角", "右上角", "左下角", "右下角"];
+    private static readonly ExtraIconCorner[] Corners =
+    [
+        ExtraIconCorner.TopLeft, ExtraIconCorner.TopRight, ExtraIconCorner.BottomLeft, ExtraIconCorner.BottomRight,
+    ];
+
+    /// <summary>Read each time it is asked for, because the labels follow the active language.</summary>
+    public static string[] CornerNames => [.. Corners.Select(CornerName)];
 
     public static string CornerName(ExtraIconCorner corner) =>
-        CornerNames[MathX.Clamp((int)corner, 0, CornerNames.Length - 1)];
+        Loc.Get($"EnumCorner{Corners[MathX.Clamp((int)corner, 0, Corners.Length - 1)]}");
 }
 
 /// <summary>
@@ -119,6 +138,8 @@ public static class AppSettingsStore
             BackupDirectory = directory,
             AutomaticBackupKeepCount = MathX.Clamp(settings.AutomaticBackupKeepCount, 1, 99),
             ExtraIconCorner = corner,
+            Language = Loc.PreferenceKey(Loc.ParsePreference(settings.Language)),
+            Theme = ThemeService.PreferenceKey(ThemeService.ParsePreference(settings.Theme)),
         };
     }
 
@@ -131,7 +152,7 @@ public static class AppSettingsStore
         var text = (candidate ?? string.Empty).Trim().Trim('"');
         if (text.Length == 0)
         {
-            throw new DesktopLayoutException("备份保存路径不能为空。");
+            throw new DesktopLayoutException(Loc.Get("ErrorPathEmpty"));
         }
 
         string full;
@@ -141,12 +162,12 @@ public static class AppSettingsStore
         }
         catch (Exception ex)
         {
-            throw new DesktopLayoutException($"“{text}”不是一个有效的路径。", ex.GetBaseException());
+            throw new DesktopLayoutException(Loc.Format("ErrorPathInvalid", text), ex.GetBaseException());
         }
 
         if (File.Exists(full))
         {
-            throw new DesktopLayoutException($"“{full}”是一个文件，请选择文件夹。");
+            throw new DesktopLayoutException(Loc.Format("ErrorPathIsFile", full));
         }
 
         try
@@ -155,7 +176,7 @@ public static class AppSettingsStore
         }
         catch (Exception ex)
         {
-            throw new DesktopLayoutException($"无法使用“{full}”：{ex.GetBaseException().Message}");
+            throw new DesktopLayoutException(Loc.Format("ErrorPathUnusable", full, ex.GetBaseException().Message));
         }
 
         return full;

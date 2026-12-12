@@ -104,18 +104,19 @@ public sealed record LayoutBackup
 
     /// <summary>Shown next to the title so automatic backups are recognisable.</summary>
     [JsonIgnore]
-    public string AutoLabel => IsAutomatic ? "自动" : string.Empty;
+    public string AutoLabel => IsAutomatic ? Loc.Get("ModelAutoLabel") : string.Empty;
 
     [JsonIgnore]
     public string DisplayTime => CreatedAToLocal();
 
+    // Read through Loc on every access: the list redraws these rows when the language changes.
     [JsonIgnore]
     public string Summary => ScreenWidth > 0
-        ? $"{Icons.Count} 个图标 · {ScreenWidth}×{ScreenHeight} @{ScalePercent}%"
-        : $"{Icons.Count} 个图标 · {ViewWidth}×{ViewHeight}";
+        ? Loc.Format("ModelSummaryScreen", Icons.Count, ScreenWidth, ScreenHeight, ScalePercent)
+        : Loc.Format("ModelSummaryArea", Icons.Count, ViewWidth, ViewHeight);
 
     private string CreatedAToLocal() => CreatedAt == default
-        ? "未知时间"
+        ? Loc.Get("ModelUnknownTime")
         : CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
 }
 

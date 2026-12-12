@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using DesktopLayout.Controls;
 using DesktopLayout.Services;
 
@@ -11,14 +13,20 @@ namespace DesktopLayout;
 /// The whole app in one view: read the desktop, store layouts as JSON files, preview them and
 /// put one back. Everything the user may change lives in the settings dialog opened from here.
 /// Every call that talks to Explorer runs on a worker thread so the UI stays live.
+/// Text comes from <see cref="Loc"/>; XAML labels switch live, and <see cref="ApplyLanguage"/>
+/// re-runs the passes that assign text from code.
 /// </summary>
 public sealed partial class MainPage : UserControl
 {
+    /// <summary>Marks that the header line is derived from the live snapshot rather than a fixed message.</summary>
+    private const string StatusFromSnapshot = "snapshot";
+
     private readonly DesktopLayoutService _desktop = new();
     private readonly BackupStore _store;
     private readonly ObservableCollection<LayoutBackup> _backups = [];
     private DesktopSnapshot? _live;
-    private string _desktopStatus = "正在读取桌面…";
+    private string _desktopStatusKey = "MainDesktopLoading";
+    private RestoreReport? _lastReport;
     private bool _busy;
     private AppSettings _settings = new();
     private ExtraIconCorner _lastCorner;
@@ -34,7 +42,10 @@ public sealed partial class MainPage : UserControl
         };
 
         BackupList.ItemsSource = _backups;
-        Preview.Clear("正在加载备份…");
+        Preview.Clear("MainBackupsLoading");
+        Loc.LanguageChanged += (_, _) => ApplyLanguage();
+        // Detail title/time carry a brush read at build time, so redraw the detail on a theme switch.
+        ThemeService.ThemeChanged += (_, _) => ShowDetail(_lastReport);
         Loaded += async (_, _) => await ReloadAsync(readDesktop: true);
     }
 
@@ -97,11 +108,12 @@ public sealed partial class MainPage : UserControl
             ListLoadingOverlay.Visibility = Visibility.Collapsed;
             if (_backups.Count == 0)
             {
-                Preview.Clear("备份加载失败");
+                Preview.Clear("MainBackupLoadFailed");
             }
 
-            Report("无法读取桌面", ex.GetBaseException().Message, InfoBarSeverity.Warning);
-            DesktopStatusText.Text = "读取桌面图标失败";
+            Report(Loc.Get("MainReadFailedTitle"), ex.GetBaseException().Message, InfoBarSeverity.Warning);
+            _desktopStatusKey = "MainReadFailedStatus";
+            DesktopStatusText.Text = Loc.Get("MainReadFailedStatus");
         }
     }
 
@@ -129,13 +141,16 @@ public sealed partial class MainPage : UserControl
             _busy = false;
             SetButtonsEnabled(true);
             ShowDetail();
-            Report("备份完成", $"已保存「{saved.Title}」，共 {saved.Icons.Count} 个图标。", InfoBarSeverity.Success);
+            Report(
+                Loc.Get("MainBackupDoneTitle"),
+                Loc.Format("MainBackupSaved", saved.Title, saved.Icons.Count),
+                InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
             _busy = false;
             SetButtonsEnabled(true);
-            Report("备份失败", ex.GetBaseException().Message, InfoBarSeverity.Warning);
+            Report(Loc.Get("MainBackupFailedTitle"), ex.GetBaseException().Message, InfoBarSeverity.Warning);
         }
     }
 
@@ -190,7 +205,7 @@ public sealed partial class MainPage : UserControl
         {
             _busy = false;
             SetButtonsEnabled(true);
-            Report("恢复失败", ex.GetBaseException().Message, InfoBarSeverity.Warning);
+            Report(Loc.Get("MainRestoreFailedTitle"), ex.GetBaseException().Message, InfoBarSeverity.Warning);
         }
     }
 
@@ -222,12 +237,12 @@ public sealed partial class MainPage : UserControl
         var batch = targets.Count > 1;
         var dialog = new DialogWindow
         {
-            Title = batch ? $"删除 {targets.Count} 个备份" : "删除备份",
+            Title = batch ? Loc.Format("MainDeleteTitleBatch", targets.Count) : Loc.Get("MainDeleteTitleSingle"),
             Body = TextBody(batch
-                ? $"确定要删除选中的 {targets.Count} 个备份吗？此操作无法撤销。\n\n{Describe(targets)}"
-                : $"确定要删除「{targets[0].Title}」吗？此操作无法撤销。"),
-            PrimaryButtonText = batch ? $"删除 {targets.Count} 个" : "删除",
-            CloseButtonText = "取消",
+                ? Loc.Format("MainDeleteBodyBatch", targets.Count) + "\n\n" + Describe(targets)
+                : Loc.Format("MainDeleteBodySingle", targets[0].Title)),
+            PrimaryButtonText = batch ? Loc.Format("MainDeleteConfirmBatch", targets.Count) : Loc.Get("MainDeleteConfirmSingle"),
+            CloseButtonText = Loc.Get("DialogCancel"),
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -257,7 +272,7 @@ public sealed partial class MainPage : UserControl
                     }
                     catch (Exception ex)
                     {
-                        failed.Add($"{target.Title}：{ex.GetBaseException().Message}");
+                        failed.Add(Loc.Format("MainDeleteFailedItem", target.Title, ex.GetBaseException().Message));
                     }
                 }
 
@@ -274,28 +289,34 @@ public sealed partial class MainPage : UserControl
             if (deleted.Count == 0)
             {
                 ShowDetail();
-                Report("删除失败", errors.Count == 0 ? "备份文件没有被删除。" : errors[0], InfoBarSeverity.Warning);
+                Report(
+                    Loc.Get("MainDeleteFailedTitle"),
+                    errors.Count == 0 ? Loc.Get("MainDeleteNothingDeleted") : errors[0],
+                    InfoBarSeverity.Warning);
                 return;
             }
 
             SelectOnly(_backups.Count == 0 ? -1 : Math.Min(anchor, _backups.Count - 1));
             ShowDetail();
             var done = deleted.Count == 1
-                ? $"已删除「{deleted[0].Title}」。"
-                : $"已删除 {deleted.Count} 个备份。";
+                ? Loc.Format("MainDeleteSingleDone", deleted[0].Title)
+                : Loc.Format("MainDeleteBatchDone", deleted.Count);
             if (errors.Count > 0)
             {
-                Report("已删除，但有提示", $"{done}另有 {errors.Count} 个删除失败（{errors[0]}）。", InfoBarSeverity.Warning);
+                Report(
+                    Loc.Get("MainDeletePartialTitle"),
+                    Loc.Format("MainDeletePartial", done, errors.Count, errors[0]),
+                    InfoBarSeverity.Warning);
                 return;
             }
 
-            Report("删除完成", done, InfoBarSeverity.Success);
+            Report(Loc.Get("MainDeleteDoneTitle"), done, InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
             _busy = false;
             SetButtonsEnabled(true);
-            Report("删除失败", ex.GetBaseException().Message, InfoBarSeverity.Warning);
+            Report(Loc.Get("MainDeleteFailedTitle"), ex.GetBaseException().Message, InfoBarSeverity.Warning);
         }
     }
 
@@ -324,9 +345,9 @@ public sealed partial class MainPage : UserControl
     private static string Describe(IReadOnlyList<LayoutBackup> targets)
     {
         const int shown = 8;
-        var lines = targets.Take(shown).Select(static t => $"· {t.Title}");
+        var lines = targets.Take(shown).Select(static t => Loc.Format("MainDeleteListItem", t.Title));
         var text = string.Join("\n", lines);
-        return targets.Count > shown ? $"{text}\n· …等共 {targets.Count} 个" : text;
+        return targets.Count > shown ? text + "\n" + Loc.Format("MainDeleteListTotal", targets.Count) : text;
     }
 
     private void OnClearSelectionClicked(object sender, RoutedEventArgs e)
@@ -346,10 +367,10 @@ public sealed partial class MainPage : UserControl
         var input = new TextBox { Text = backup.Title, MinWidth = 320 };
         var dialog = new DialogWindow
         {
-            Title = "重命名备份",
+            Title = Loc.Get("MainRenameTitle"),
             Body = input,
-            PrimaryButtonText = "保存",
-            CloseButtonText = "取消",
+            PrimaryButtonText = Loc.Get("CommonSave"),
+            CloseButtonText = Loc.Get("DialogCancel"),
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -382,51 +403,73 @@ public sealed partial class MainPage : UserControl
 
         var view = new SettingsView();
         view.LoadFrom(_settings, _backups.Count);
+        view.Changed += OnSettingChanged;
 
+        // No buttons at all: options apply as they are edited, the path has its own confirm row,
+        // and the title bar closes the dialog.
         var dialog = new DialogWindow
         {
-            Title = "设置",
+            Title = Loc.Get("MainSettingsDialogTitle"),
             ShowTitle = false,
             Body = view,
-            PrimaryButtonText = "保存",
-            CloseButtonText = "取消",
+            ShowButtons = false,
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
-        {
-            return;
-        }
+        await dialog.ShowAsync();
+        view.Changed -= OnSettingChanged;
+    }
 
-        if (!view.HasValidBackupDirectory)
+    private async void OnSettingChanged(object? sender, EventArgs e)
+    {
+        if (sender is SettingsView view)
         {
-            Report("设置未保存", "备份保存路径不可用，请在设置里重新选择。", InfoBarSeverity.Warning);
-            return;
+            await ApplyLiveAsync(view);
         }
+    }
 
+    /// <summary>
+    /// Saves and applies whatever the dialog holds right now. The view is disabled while the work
+    /// runs, so one change finishes before the next can start. Failures land in the view's status
+    /// line instead of the page's bar, which sits behind the modal dialog.
+    /// </summary>
+    private async Task ApplyLiveAsync(SettingsView view)
+    {
         var updated = view.ToSettings(_settings);
+
+        // Switch the language before the work runs, so the notes it collects are already in it.
+        var languageChanged = Loc.Preference != Loc.ParsePreference(updated.Language);
+        if (languageChanged)
+        {
+            Loc.Apply(Loc.ParsePreference(updated.Language));
+        }
+
+        var themeChanged = ThemeService.Preference != ThemeService.ParsePreference(updated.Theme);
+        if (themeChanged)
+        {
+            ThemeService.Apply(ThemeService.ParsePreference(updated.Theme));
+        }
+
         var moved = !AppSettingsStore.SameDirectory(_settings.BackupDirectory, updated.BackupDirectory);
         var requestedAutoStart = view.AutoStartRequested;
 
-        _busy = true;
-        SetButtonsEnabled(false);
+        view.IsEnabled = false;
+        view.ShowStatus("", isError: false);
         List<string> notes;
         bool ok;
         try
         {
-            (notes, ok) = await Task.Run(() => ApplySettings(updated, requestedAutoStart));
+            (notes, ok) = await Task.Run(() => ApplySettings(updated, requestedAutoStart, languageChanged));
         }
         catch (Exception ex)
         {
-            _busy = false;
-            SetButtonsEnabled(true);
-            Report("设置未保存", ex.GetBaseException().Message, InfoBarSeverity.Warning);
+            view.IsEnabled = true;
+            view.ShowStatus(ex.GetBaseException().Message, isError: true);
             return;
         }
 
+        view.IsEnabled = true;
         _settings = updated;
         AutoArrangeBar.IsOpen = _live?.AutoArrange == true && updated.WarnAutoArrange;
-        _busy = false;
-        SetButtonsEnabled(true);
 
         // A new folder means a different set of backups, so the list has to be read again.
         if (moved)
@@ -434,8 +477,14 @@ public sealed partial class MainPage : UserControl
             await ReloadAsync(readDesktop: false);
         }
 
-        var message = notes.Count == 0 ? "已更新恢复选项。" : string.Join("；", notes) + "。";
-        Report(ok ? "设置已保存" : "设置已保存，但有提示", message, ok ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+        // Rows hold language-dependent text computed by the model, so a language switch redraws them.
+        if (languageChanged)
+        {
+            RebuildBackupRows();
+        }
+
+        view.MarkApplied(updated, _backups.Count);
+        view.ShowStatus(string.Join(Loc.Get("CommonNoteSep"), notes), isError: !ok);
     }
 
     /// <summary>
@@ -443,7 +492,7 @@ public sealed partial class MainPage : UserControl
     /// folder, and the Windows startup entry. Returns what happened for the result bar, plus
     /// false when one of the steps could not be completed.
     /// </summary>
-    private (List<string> Notes, bool Ok) ApplySettings(AppSettings updated, bool autoStartRequested)
+    private (List<string> Notes, bool Ok) ApplySettings(AppSettings updated, bool autoStartRequested, bool languageChanged)
     {
         var notes = new List<string>();
         var ok = true;
@@ -452,8 +501,8 @@ public sealed partial class MainPage : UserControl
         {
             var copied = _store.RelocateTo(updated.BackupDirectory);
             notes.Add(copied > 0
-                ? $"{copied} 个备份已复制到「{updated.BackupDirectory}」，原文件夹里的文件保留"
-                : $"备份改存到「{updated.BackupDirectory}」");
+                ? Loc.Format("MainSettingCopiedBackups", copied, updated.BackupDirectory)
+                : Loc.Format("MainSettingMovedFolder", updated.BackupDirectory));
         }
 
         _store.AutomaticKeepCount = updated.AutomaticBackupKeepCount;
@@ -463,13 +512,18 @@ public sealed partial class MainPage : UserControl
             var error = AutoStartManager.SetEnabled(autoStartRequested);
             if (error is null)
             {
-                notes.Add(autoStartRequested ? "已开启开机自启动" : "已关闭开机自启动");
+                notes.Add(autoStartRequested ? Loc.Get("MainSettingAutoStartOn") : Loc.Get("MainSettingAutoStartOff"));
             }
             else
             {
                 ok = false;
                 notes.Add(error);
             }
+        }
+        else if (languageChanged && autoStartRequested)
+        {
+            // The shortcut carries the app name as its description, so rewrite it in the new language.
+            AutoStartManager.SetEnabled(true);
         }
 
         AppSettingsStore.Save(updated);
@@ -492,17 +546,17 @@ public sealed partial class MainPage : UserControl
 
     private void ShowDetail(RestoreReport? report = null)
     {
+        _lastReport = report;
         var picked = SelectedBackups;
         UpdateSelectionBar(picked.Count);
 
         if (picked.Count == 0)
         {
             DetailActions.Visibility = Visibility.Collapsed;
-            DetailTitle.Text = _backups.Count == 0 ? "还没有备份" : "选择一个备份";
-            DetailSubtitle.Text = _backups.Count == 0
-                ? "点击“备份当前布局”，把现在桌面上的图标位置存下来。"
-                : "预览会显示图标在桌面上的位置。";
-            Preview.Clear(_backups.Count == 0 ? "还没有备份" : "选择一个备份即可查看布局预览");
+            var empty = _backups.Count == 0;
+            DetailTitle.Text = Loc.Get(empty ? "MainDetailNoBackups" : "MainSelectBackup");
+            DetailSubtitle.Text = Loc.Get(empty ? "MainDetailNoBackupsHint" : "MainDetailSelectHint");
+            Preview.Clear(empty ? "MainDetailNoBackups" : "MainPreviewSelectHint");
             if (report is null)
             {
                 ResultBar.IsOpen = false;
@@ -517,10 +571,10 @@ public sealed partial class MainPage : UserControl
             DetailActions.Visibility = Visibility.Visible;
             RestoreButton.Visibility = Visibility.Collapsed;
             RenameButton.Visibility = Visibility.Collapsed;
-            DeleteButtonLabel.Text = $"删除这 {picked.Count} 个";
-            DetailTitle.Text = $"已选中 {picked.Count} 个备份";
-            DetailSubtitle.Text = "恢复和重命名一次只能针对一个备份。";
-            Preview.Clear($"已选中 {picked.Count} 个备份，取消多选后可查看预览");
+            DeleteButtonLabel.Text = Loc.Format("MainDeleteLabelBatch", picked.Count);
+            DetailTitle.Text = Loc.Format("MainDetailMultiTitle", picked.Count);
+            DetailSubtitle.Text = Loc.Get("MainDetailMultiHint");
+            Preview.Clear("MainPreviewMultiSelected", picked.Count);
             if (report is null)
             {
                 ResultBar.IsOpen = false;
@@ -532,16 +586,24 @@ public sealed partial class MainPage : UserControl
         var backup = picked[0];
         RestoreButton.Visibility = Visibility.Visible;
         RenameButton.Visibility = Visibility.Visible;
-        DeleteButtonLabel.Text = "删除";
+        DeleteButtonLabel.Text = Loc.Get("MainDeleteButton");
         DetailActions.Visibility = Visibility.Visible;
-        DetailTitle.Text = backup.Title;
+        SetDetailTitle(backup.Title, backup.DisplayTime);
         var backupGeometry = backup.ScreenWidth > 0
-            ? $"分辨率 {backup.ScreenWidth}×{backup.ScreenHeight} · 缩放 {backup.ScalePercent}%"
-            : $"图标区域 {backup.ViewWidth}×{backup.ViewHeight}";
+            ? Loc.Format("MainDetailScreen", backup.ScreenWidth, backup.ScreenHeight, backup.ScalePercent)
+            : Loc.Format("MainDetailIconArea", backup.ViewWidth, backup.ViewHeight);
+        var parts = new List<string>
+        {
+            Loc.Format("ModelIconsCount", backup.Icons.Count),
+            backupGeometry,
+        };
         var backupIconSize = ShellIconSize.Label(backup.IconExtent);
-        DetailSubtitle.Text = backupIconSize is null
-            ? $"{backup.DisplayTime} · {backup.Icons.Count} 个图标 · {backupGeometry}"
-            : $"{backup.DisplayTime} · {backup.Icons.Count} 个图标 · {backupGeometry} · {backupIconSize}";
+        if (backupIconSize is not null)
+        {
+            parts.Add(backupIconSize);
+        }
+
+        DetailSubtitle.Text = string.Join(Loc.Get("CommonDotSep"), parts);
 
         // Names the backup holds that the desktop no longer has: restoring skips exactly these.
         var ignored = _live is null
@@ -566,33 +628,43 @@ public sealed partial class MainPage : UserControl
 
     private void DescribeRestore(RestoreReport report)
     {
-        var parts = new List<string> { $"已恢复 {report.Restored} 个图标" };
+        var parts = new List<string> { Loc.Format("MainRestoreCount", report.Restored) };
         if (report.MissingFromDesktop.Count > 0)
         {
-            parts.Add($"忽略 {report.MissingFromDesktop.Count} 个桌面已不存在的图标（{Join(report.MissingFromDesktop)}）");
+            parts.Add(Loc.Format("MainRestoreIgnored", report.MissingFromDesktop.Count, Join(report.MissingFromDesktop)));
         }
 
         if (report.MovedToCorner.Count > 0)
         {
-            parts.Add($"{report.MovedToCorner.Count} 个新增图标已统一放到{LayoutOptions.CornerName(_lastCorner)}（{Join(report.MovedToCorner)}）");
+            parts.Add(Loc.Format(
+                "MainRestoreCorner",
+                report.MovedToCorner.Count,
+                LayoutOptions.CornerName(_lastCorner),
+                Join(report.MovedToCorner)));
         }
 
         if (report.Rescaled)
         {
-            parts.Add("桌面尺寸与备份时不同，已按比例缩放");
+            parts.Add(Loc.Get("MainRestoreRescaled"));
         }
 
-        if (report.Warning is { } warning)
+        var message = Loc.Format("CommonSentence", string.Join(Loc.Get("CommonNoteSep"), parts)) + report.Warning;
+        if (report.Warning is not null)
         {
-            Report("已恢复，但有提示", string.Join("；", parts) + "。" + warning, InfoBarSeverity.Warning);
+            Report(Loc.Get("MainRestoreWarnTitle"), message, InfoBarSeverity.Warning);
             return;
         }
 
-        Report("恢复完成", string.Join("；", parts) + "。", InfoBarSeverity.Success);
+        Report(Loc.Get("MainRestoreDoneTitle"), message, InfoBarSeverity.Success);
     }
 
-    private static string Join(IReadOnlyList<string> names) =>
-        names.Count <= 4 ? string.Join("、", names) : string.Join("、", names.Take(3)) + $"…等 {names.Count} 个";
+    private static string Join(IReadOnlyList<string> names)
+    {
+        var separator = Loc.Get("CommonListSep");
+        return names.Count <= 4
+            ? string.Join(separator, names)
+            : string.Join(separator, names.Take(3)) + Loc.Format("MainNamesMore", names.Count);
+    }
 
     private void Report(string title, string message, InfoBarSeverity severity)
     {
@@ -612,7 +684,7 @@ public sealed partial class MainPage : UserControl
         RenameButton.IsEnabled = enabled;
         ClearSelectionButton.IsEnabled = enabled;
         SelectAllButton.IsEnabled = enabled;
-        DesktopStatusText.Text = enabled ? _desktopStatus : "正在与桌面图标通信…";
+        DesktopStatusText.Text = enabled ? StatusLine() : Loc.Get("MainBusy");
     }
 
     /// <summary>Keeps the batch controls above the list in step with how many backups are picked.</summary>
@@ -620,7 +692,7 @@ public sealed partial class MainPage : UserControl
     {
         var batch = count > 1;
         SelectionCountText.Visibility = batch ? Visibility.Visible : Visibility.Collapsed;
-        SelectionCountText.Text = $"已选 {count} 项";
+        SelectionCountText.Text = Loc.Format("MainSelectedCount", count);
         ClearSelectionButton.Visibility = batch ? Visibility.Visible : Visibility.Collapsed;
         // 全选 stays available in batch mode too: picking a few and then wanting all of them is
         // the common case, and hiding the button would leave no way back.
@@ -633,15 +705,62 @@ public sealed partial class MainPage : UserControl
     private void UpdateDesktopStatus(DesktopSnapshot snapshot)
     {
         _live = snapshot;
+        _desktopStatusKey = StatusFromSnapshot;
         AutoArrangeBar.IsOpen = snapshot.AutoArrange && _settings.WarnAutoArrange;
+        DesktopStatusText.Text = BuildDesktopStatus(snapshot);
+    }
+
+    private string StatusLine() =>
+        _desktopStatusKey == StatusFromSnapshot && _live is { } snapshot
+            ? BuildDesktopStatus(snapshot)
+            : Loc.Get(_desktopStatusKey);
+
+    private static string BuildDesktopStatus(DesktopSnapshot snapshot)
+    {
+        var text = snapshot.ScreenWidth > 0
+            ? Loc.Format("MainStatusWithScreen", snapshot.Icons.Count, snapshot.ScreenWidth, snapshot.ScreenHeight, snapshot.ScalePercent)
+            : Loc.Format("MainStatusScaleOnly", snapshot.Icons.Count, snapshot.ScalePercent);
         var iconSize = ShellIconSize.Label(snapshot.IconExtent);
-        _desktopStatus = snapshot.ScreenWidth > 0
-            ? $"桌面当前有 {snapshot.Icons.Count} 个图标 · 分辨率 {snapshot.ScreenWidth}×{snapshot.ScreenHeight} · 缩放 {snapshot.ScalePercent}%"
-            : $"桌面当前有 {snapshot.Icons.Count} 个图标 · 缩放 {snapshot.ScalePercent}%";
-        if (iconSize is not null)
+        return iconSize is null ? text : text + Loc.Get("CommonDotSep") + iconSize;
+    }
+
+    /// <summary>Backup name in the title's normal weight, the timestamp trailing it as small grey text.</summary>
+    private void SetDetailTitle(string title, string time)
+    {
+        DetailTitle.Inlines.Clear();
+        DetailTitle.Inlines.Add(new Run(title));
+        DetailTitle.Inlines.Add(new Run("  " + time)
         {
-            _desktopStatus += $" · {iconSize}";
+            FontSize = 12,
+            FontWeight = FontWeights.Normal,
+            Foreground = (Brush)FindResource("TextFillColorSecondaryBrush"),
+        });
+    }
+
+    /// <summary>
+    /// Re-runs every text pass after a language switch. The XAML labels are DynamicResources and
+    /// already updated themselves; what is left is the text assigned from code and the list rows,
+    /// whose summary comes from computed properties the bindings have no reason to re-read.
+    /// </summary>
+    private void ApplyLanguage()
+    {
+        DesktopStatusText.Text = _busy ? Loc.Get("MainBusy") : StatusLine();
+        RebuildBackupRows();
+        ShowDetail(_lastReport);
+    }
+
+    /// <summary>Re-creates the list rows and puts the same backups back into the selection.</summary>
+    private void RebuildBackupRows()
+    {
+        var picked = new HashSet<string>(SelectedBackups.Select(static b => b.Id));
+        BackupList.ItemsSource = null;
+        BackupList.ItemsSource = _backups;
+        foreach (var backup in _backups)
+        {
+            if (picked.Contains(backup.Id))
+            {
+                BackupList.SelectedItems.Add(backup);
+            }
         }
-        DesktopStatusText.Text = _desktopStatus;
     }
 }

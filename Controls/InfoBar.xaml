@@ -25,7 +25,7 @@
                 <TextBlock
                     x:Name="MessageText"
                     Margin="0,2,0,0"
-                    Foreground="{StaticResource TextFillColorSecondaryBrush}"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text=""
                     TextWrapping="Wrap" />
             </StackPanel>

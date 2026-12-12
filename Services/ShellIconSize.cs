@@ -66,11 +66,11 @@ internal static class ShellIconSize
         }
 
         var tiers = IsWindows11OrLater()
-            ? new[] { (Label: "大图标", Pixels: 96.0), (Label: "中等图标", Pixels: 48.0), (Label: "小图标", Pixels: 32.0) }
-            : new[] { (Label: "大图标", Pixels: 48.0), (Label: "中等图标", Pixels: 32.0), (Label: "小图标", Pixels: 16.0) };
+            ? new[] { (Key: "EnumIconSizeLarge", Pixels: 96.0), (Key: "EnumIconSizeMedium", Pixels: 48.0), (Key: "EnumIconSizeSmall", Pixels: 32.0) }
+            : new[] { (Key: "EnumIconSizeLarge", Pixels: 48.0), (Key: "EnumIconSizeMedium", Pixels: 32.0), (Key: "EnumIconSizeSmall", Pixels: 16.0) };
 
         var best = tiers.OrderBy(tier => Math.Abs(Math.Log(extent / tier.Pixels))).First();
-        return best.Label;
+        return Loc.Get(best.Key);
     }
 
     private static bool IsWindows11OrLater()

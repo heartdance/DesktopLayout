@@ -8,7 +8,8 @@
     WindowStartupLocation="CenterOwner"
     ResizeMode="NoResize"
     ShowInTaskbar="False"
-    Background="{StaticResource WindowBackgroundBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Background="{DynamicResource WindowBackgroundBrush}"
     WindowStyle="SingleBorderWindow">
     <Border Margin="20" MaxWidth="560">
         <StackPanel>
@@ -20,6 +21,7 @@
                 Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" />
             <ContentControl x:Name="ContentHost" />
             <StackPanel
+                x:Name="ButtonPanel"
                 Margin="0,20,0,0"
                 HorizontalAlignment="Right"
                 Orientation="Horizontal">
@@ -29,12 +31,12 @@
                     Margin="0,0,10,0"
                     Style="{StaticResource AccentButtonStyle}"
                     Click="OnPrimary"
-                    Content="确定" />
+                    Content="{DynamicResource DialogOk}" />
                 <Button
                     x:Name="CloseButton"
                     MinWidth="120"
                     Click="OnClose"
-                    Content="取消" />
+                    Content="{DynamicResource DialogCancel}" />
             </StackPanel>
         </StackPanel>
     </Border>

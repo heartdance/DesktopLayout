@@ -4,41 +4,30 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <!--  把原 WinUI 主题资源键在 WPF 里重新定义出来,让既有 XAML 的 {ThemeResource}/{StaticResource} 引用照常解析。浅色 Fluent 近似值。  -->
+    <!--  把原 WinUI 主题资源键在 WPF 里重新定义出来,让既有 XAML 的 {ThemeResource}/{StaticResource} 引用照常解析。  -->
+    <!--  画刷定义拆到了 Palette.Light/Dark.xaml,由 ThemeService 整本互换;这里的引用一律用 DynamicResource 才能跟着换。  -->
 
-    <Color x:Key="AccentColor">#FF0067C0</Color>
     <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
-
-    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FF0067C0" />
-    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#FF005BA8" />
-    <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#FF1A1A1A" />
-    <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#FF5F5F5F" />
-    <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#FF8A8A8A" />
-    <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#FFF3F3F3" />
-    <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#FFE5E5E5" />
-    <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#0F000000" />
-    <SolidColorBrush x:Key="SystemFillColorDisabledBrush" Color="#FFA0A0A0" />
-    <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#FFFFFFFF" />
-    <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#FFD6D6D6" />
-    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FFF3F3F3" />
 
     <!--  文本样式  -->
     <Style x:Key="BodyStrongTextBlockStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
     <Style x:Key="CaptionTextBlockStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="Foreground" Value="{StaticResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
     </Style>
+
+    <!--  隐式样式只匹配精确类型,MainWindow/DialogWindow 这类派生窗口拿不到 Window 样式,  -->
+    <!--  所以无显式前景的文本靠各窗口根元素上的 Foreground 继承链取主题色。  -->
 
     <!--  基础按钮  -->
     <Style TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource ControlFillColorDefaultBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource TextFillColorPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="11,5,11,6" />
         <Setter Property="MinHeight" Value="32" />
@@ -60,7 +49,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardBackgroundFillColorSecondaryBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.7" />
@@ -76,9 +65,9 @@
 
     <!--  强调按钮  -->
     <Style x:Key="AccentButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource AccentFillColorDefaultBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         <Setter Property="Foreground" Value="White" />
-        <Setter Property="BorderBrush" Value="{StaticResource AccentFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="11,5,11,6" />
         <Setter Property="MinHeight" Value="32" />
@@ -101,7 +90,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentFillColorSecondaryBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
@@ -122,8 +111,8 @@
                         x:Name="Track"
                         Width="40"
                         Height="20"
-                        Background="{StaticResource SubtleFillColorSecondaryBrush}"
-                        BorderBrush="{StaticResource TextFillColorSecondaryBrush}"
+                        Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                        BorderBrush="{DynamicResource TextFillColorSecondaryBrush}"
                         BorderThickness="1"
                         CornerRadius="10">
                         <Ellipse
@@ -133,15 +122,15 @@
                             Margin="4,0,0,0"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Center"
-                            Fill="{StaticResource TextFillColorPrimaryBrush}" />
+                            Fill="{DynamicResource TextFillColorPrimaryBrush}" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="#1F000000" />
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource ToggleSwitchHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentFillColorDefaultBrush}" />
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentFillColorDefaultBrush}" />
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                             <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
                             <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0" />
                             <Setter TargetName="Knob" Property="Fill" Value="White" />
@@ -151,8 +140,8 @@
                                 <Condition Property="IsChecked" Value="True" />
                                 <Condition Property="IsMouseOver" Value="True" />
                             </MultiTrigger.Conditions>
-                            <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentFillColorSecondaryBrush}" />
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentFillColorSecondaryBrush}" />
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
                         </MultiTrigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Track" Property="Opacity" Value="0.5" />
@@ -165,7 +154,7 @@
 
     <!--  列表项:WinUI 风格,圆角选中底色 + 左侧强调色竖条,替代默认系统蓝方块  -->
     <Style TargetType="ListViewItem">
-        <Setter Property="Foreground" Value="{StaticResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Margin" Value="2,1" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -187,16 +176,16 @@
                             Margin="2,0,0,0"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Center"
-                            Background="{StaticResource AccentFillColorDefaultBrush}"
+                            Background="{DynamicResource AccentFillColorDefaultBrush}"
                             CornerRadius="1.5"
                             Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleFillColorSecondaryBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#FFE8F1FB" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListItemSelectedBackgroundBrush}" />
                             <Setter TargetName="Pill" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <MultiTrigger>
@@ -204,7 +193,7 @@
                                 <Condition Property="IsSelected" Value="True" />
                                 <Condition Property="IsMouseOver" Value="True" />
                             </MultiTrigger.Conditions>
-                            <Setter TargetName="Bd" Property="Background" Value="#FFD9E8F8" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListItemSelectedHoverBackgroundBrush}" />
                         </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -214,9 +203,9 @@
 
     <!--  输入框:WinUI 风格,聚焦时底部出现 2px 强调色横线  -->
     <Style TargetType="TextBox">
-        <Setter Property="Background" Value="{StaticResource ControlFillColorDefaultBrush}" />
-        <Setter Property="Foreground" Value="{StaticResource TextFillColorPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="9,0,9,2" />
         <Setter Property="MinHeight" Value="32" />
@@ -247,11 +236,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#FFF7F7F7" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBackgroundBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Underline" Property="Background" Value="{StaticResource AccentFillColorDefaultBrush}" />
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource ControlFillColorDefaultBrush}" />
+                            <Setter TargetName="Underline" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
@@ -264,9 +253,9 @@
 
     <!--  下拉框:与输入框同款外壳,右侧 MDL2 箭头,弹出层圆角卡片  -->
     <Style TargetType="ComboBox">
-        <Setter Property="Foreground" Value="{StaticResource TextFillColorPrimaryBrush}" />
-        <Setter Property="Background" Value="{StaticResource ControlFillColorDefaultBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Height" Value="32" />
         <Setter Property="Template">
@@ -282,8 +271,8 @@
                                 <ControlTemplate TargetType="ToggleButton">
                                     <Border
                                         x:Name="Bd"
-                                        Background="{StaticResource ControlFillColorDefaultBrush}"
-                                        BorderBrush="{StaticResource ControlStrokeColorDefaultBrush}"
+                                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                         BorderThickness="1"
                                         CornerRadius="{StaticResource ControlCornerRadius}">
                                         <TextBlock
@@ -292,12 +281,12 @@
                                             VerticalAlignment="Center"
                                             FontFamily="Segoe MDL2 Assets"
                                             FontSize="8"
-                                            Foreground="{StaticResource TextFillColorTertiaryBrush}"
+                                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                             Text="&#xE70D;" />
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardBackgroundFillColorSecondaryBrush}" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -323,8 +312,8 @@
                                 MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                                 Margin="0,4,0,0"
                                 Padding="3"
-                                Background="{StaticResource ControlFillColorDefaultBrush}"
-                                BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                                 BorderThickness="1"
                                 CornerRadius="6">
                                 <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}">
@@ -343,7 +332,7 @@
         </Setter>
     </Style>
     <Style TargetType="ComboBoxItem">
-        <Setter Property="Foreground" Value="{StaticResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Padding" Value="10,7" />
         <Setter Property="Cursor" Value="Hand" />
@@ -360,10 +349,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleFillColorSecondaryBrush}" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#FFE8F1FB" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListItemSelectedBackgroundBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -409,7 +398,7 @@
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
                                             <Border
-                                                Background="#B3C4C4C4"
+                                                Background="{DynamicResource ScrollBarThumbBrush}"
                                                 CornerRadius="4" />
                                         </ControlTemplate>
                                     </Thumb.Template>
@@ -439,8 +428,8 @@
 
     <!--  卡片容器  -->
     <Style x:Key="CardBorderStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource CardBackgroundFillColorDefaultBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="6" />
     </Style>
