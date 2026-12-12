@@ -1,15 +1,15 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Shapes;
+using System.Windows.Media.Effects;
 using DesktopLayout.Services;
 
 namespace DesktopLayout.Controls;
 
 /// <summary>
-/// Draws a stored layout to scale: the frame stands for the desktop's icon area and every tile
-/// is an icon sitting where the backup recorded it. Icons that no longer exist on the desktop are
-/// marked, because restoring skips them.
+/// Draws a stored layout as a miniature of the desktop itself: the user's wallpaper inside a
+/// screen-shaped frame, each icon rendered with its real shell icon at its recorded position.
+/// Icons that no longer exist on the desktop are dimmed, because restoring skips them.
 /// </summary>
 public sealed partial class LayoutPreview : UserControl
 {
@@ -24,6 +24,7 @@ public sealed partial class LayoutPreview : UserControl
     private int _cellHeight;
     private int _originX;
     private int _originY;
+    private int _iconExtent;
 
     public LayoutPreview()
     {
@@ -39,7 +40,8 @@ public sealed partial class LayoutPreview : UserControl
         int cellHeight,
         IEnumerable<string>? ignoredNames = null,
         int originX = 0,
-        int originY = 0)
+        int originY = 0,
+        int iconExtent = 0)
     {
         _icons = icons;
         _viewWidth = viewWidth;
@@ -48,12 +50,14 @@ public sealed partial class LayoutPreview : UserControl
         _cellHeight = cellHeight;
         _originX = originX;
         _originY = originY;
+        _iconExtent = iconExtent;
         if (originX == 0 && originY == 0 && icons.Count > 0)
         {
             // Backups saved before the grid origin was recorded: the first icon stands in for it.
             _originX = icons.Min(static icon => icon.X);
             _originY = icons.Min(static icon => icon.Y);
         }
+
         _ignored = ignoredNames is null
             ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             : new HashSet<string>(ignoredNames, StringComparer.OrdinalIgnoreCase);
@@ -88,9 +92,9 @@ public sealed partial class LayoutPreview : UserControl
         var areaWidth = _viewWidth * scale;
         var areaHeight = _viewHeight * scale;
         var originX = (width - areaWidth) / 2;
-        var originY = (height - areaHeight) / 2;
+        var originY = 0.0;
 
-        DrawGrid(originX, originY, areaWidth, areaHeight, scale);
+        DrawScreen(originX, originY, areaWidth, areaHeight);
 
         if (_icons.Count == 0)
         {
@@ -108,55 +112,30 @@ public sealed partial class LayoutPreview : UserControl
         }
     }
 
-    private void DrawGrid(double originX, double originY, double areaWidth, double areaHeight, double scale)
+    private void DrawScreen(double originX, double originY, double areaWidth, double areaHeight)
     {
-        var outline = new Rectangle
+        var wallpaper = DesktopWallpaper.Current();
+        Brush background = wallpaper is null
+            ? new LinearGradientBrush(
+                Color.FromRgb(0x0B, 0x2A, 0x5B),
+                Color.FromRgb(0x11, 0x1B, 0x33),
+                new Point(0, 0),
+                new Point(1, 1))
+            : new ImageBrush(wallpaper) { Stretch = Stretch.UniformToFill };
+
+        var screen = new Border
         {
             Width = areaWidth,
             Height = areaHeight,
-            Stroke = ThemeBrush("CardStrokeColorDefaultBrush", Colors.Gray),
-            StrokeThickness = 1,
+            CornerRadius = new CornerRadius(6),
+            Background = background,
+            BorderBrush = ThemeBrush("CardStrokeColorDefaultBrush", Colors.Gray),
+            BorderThickness = new Thickness(1),
+            SnapsToDevicePixels = true,
         };
-        Canvas.SetLeft(outline, originX);
-        Canvas.SetTop(outline, originY);
-        Surface.Children.Add(outline);
-
-        if (_cellWidth <= 0 || _cellHeight <= 0 || scale <= 0)
-        {
-            return;
-        }
-
-        var stroke = ThemeBrush("ControlStrokeColorDefaultBrush", Colors.Gray);
-        var stepX = _cellWidth * scale;
-        var stepY = _cellHeight * scale;
-
-        // The desktop snaps icons to this grid, so drawing it makes the preview readable as a
-        // map of the real thing. The grid starts where the first icon sits, not at the corner.
-        for (var x = _originX * scale + stepX; x < areaWidth - 1; x += stepX)
-        {
-            Surface.Children.Add(new Line
-            {
-                X1 = originX + x,
-                Y1 = originY,
-                X2 = originX + x,
-                Y2 = originY + areaHeight,
-                Stroke = stroke,
-                StrokeThickness = 0.5,
-            });
-        }
-
-        for (var y = _originY * scale + stepY; y < areaHeight - 1; y += stepY)
-        {
-            Surface.Children.Add(new Line
-            {
-                X1 = originX,
-                Y1 = originY + y,
-                X2 = originX + areaWidth,
-                Y2 = originY + y,
-                Stroke = stroke,
-                StrokeThickness = 0.5,
-            });
-        }
+        Canvas.SetLeft(screen, originX);
+        Canvas.SetTop(screen, originY);
+        Surface.Children.Add(screen);
     }
 
     private void AddTile(IconPlacement icon, double originX, double originY, int cellWidth, int cellHeight, double scale)
@@ -165,21 +144,17 @@ public sealed partial class LayoutPreview : UserControl
         var boxHeight = cellHeight * scale;
         var ignored = _ignored.Contains(icon.Name);
 
-        var glyphSize = Math.Max(5, Math.Min(boxWidth * 0.6, boxHeight * 0.46));
-        var glyph = new Border
-        {
-            Width = glyphSize,
-            Height = glyphSize,
-            CornerRadius = new CornerRadius(2),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(0, 1, 0, 2),
-            Background = ignored
-                ? ThemeBrush("SystemFillColorDisabledBrush", Colors.Gray)
-                : ThemeBrush("AccentFillColorDefaultBrush", Colors.SteelBlue),
-        };
+        // Explorer's icon fills about half of its cell's height; sizing from the recorded extent
+        // keeps 小/中/大图标 visibly distinct, so long as it stays inside the cell.
+        var glyphSize = _iconExtent > 0 && cellHeight > 0
+            ? boxHeight * MathX.Clamp(_iconExtent / (double)cellHeight, 0.3, 0.6)
+            : Math.Max(6, Math.Min(boxWidth * 0.6, boxHeight * 0.5));
 
-        var fontSize = MathX.Clamp(boxHeight * 0.3, 7, 11);
+        FrameworkElement glyph = BuildGlyph(icon.Name, glyphSize, ignored);
+
+        // Explorer's caption is about a quarter of the icon's edge; scaling the font from the
+        // glyph instead of the cell keeps the icon/label proportion of the real desktop.
+        var fontSize = MathX.Clamp(glyphSize * 0.28, 5, 10);
         var label = new TextBlock
         {
             Text = icon.Name,
@@ -188,9 +163,16 @@ public sealed partial class LayoutPreview : UserControl
             TextTrimming = TextTrimming.CharacterEllipsis,
             TextAlignment = TextAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Foreground = ignored
-                ? ThemeBrush("TextFillColorDisabledBrush", Colors.Gray)
-                : ThemeBrush("TextFillColorSecondaryBrush", Colors.Gray),
+            Foreground = Brushes.White,
+            // Desktop captions are white text over the wallpaper; the shadow stands in for the
+            // readability outline Explorer draws.
+            Effect = new DropShadowEffect
+            {
+                BlurRadius = Math.Max(2, fontSize * 0.4),
+                ShadowDepth = 0.3,
+                Opacity = 0.9,
+                Color = Colors.Black,
+            },
         };
 
         var tile = new Grid
@@ -206,21 +188,49 @@ public sealed partial class LayoutPreview : UserControl
         };
         Grid.SetRow(glyph, 0);
         Grid.SetRow(label, 1);
-
-        var box = new Border
+        if (ignored)
         {
-            Child = tile,
-            Background = ThemeBrush("SubtleFillColorSecondaryBrush", Colors.Transparent),
-            CornerRadius = new CornerRadius(3),
-        };
+            tile.Opacity = 0.38;
+        }
 
-        ToolTipService.SetToolTip(box, ignored
+        ToolTipService.SetToolTip(tile, ignored
             ? $"{icon.Name}（桌面已不存在此图标，恢复时将被忽略）"
             : $"{icon.Name}（{icon.X}, {icon.Y}）");
 
-        Canvas.SetLeft(box, originX + (icon.X * scale));
-        Canvas.SetTop(box, originY + (icon.Y * scale));
-        Surface.Children.Add(box);
+        Canvas.SetLeft(tile, originX + (icon.X * scale));
+        Canvas.SetTop(tile, originY + (icon.Y * scale));
+        Surface.Children.Add(tile);
+    }
+
+    private static FrameworkElement BuildGlyph(string name, double glyphSize, bool ignored)
+    {
+        var source = ShellIconProvider.TryGet(name);
+        if (source is not null)
+        {
+            return new Image
+            {
+                Source = source,
+                Width = glyphSize,
+                Height = glyphSize,
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 1, 0, Math.Max(1, glyphSize * 0.12)),
+            };
+        }
+
+        return new Border
+        {
+            Width = glyphSize * 0.8,
+            Height = glyphSize * 0.8,
+            CornerRadius = new CornerRadius(2),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 1, 0, Math.Max(1, glyphSize * 0.12)),
+            Background = ignored
+                ? ThemeBrush("SystemFillColorDisabledBrush", Colors.Gray)
+                : ThemeBrush("AccentFillColorDefaultBrush", Colors.SteelBlue),
+        };
     }
 
     private static SolidColorBrush ThemeBrush(string key, Color fallback)

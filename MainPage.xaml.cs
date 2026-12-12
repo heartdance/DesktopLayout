@@ -34,7 +34,7 @@ public sealed partial class MainPage : UserControl
         };
 
         BackupList.ItemsSource = _backups;
-        Preview.Clear("选择一个备份即可查看布局预览");
+        Preview.Clear("正在加载备份…");
         Loaded += async (_, _) => await ReloadAsync(readDesktop: true);
     }
 
@@ -64,10 +64,9 @@ public sealed partial class MainPage : UserControl
         SetButtonsEnabled(false);
         try
         {
-            if (readDesktop)
-            {
-                UpdateDesktopStatus(await Task.Run(_desktop.Capture));
-            }
+            // The desktop read is the slow half and the list does not depend on it, so they run
+            // side by side and the list paints as soon as the JSON files are in.
+            var captureTask = readDesktop ? Task.Run(_desktop.Capture) : null;
 
             var stored = await Task.Run(_store.LoadAll);
             var selectedId = Selected?.Id;
@@ -78,14 +77,29 @@ public sealed partial class MainPage : UserControl
             }
 
             RestoreSelection(selectedId);
+            ListLoadingOverlay.Visibility = Visibility.Collapsed;
+            ShowDetail();
+
+            if (captureTask is not null)
+            {
+                UpdateDesktopStatus(await captureTask);
+                // The detail pane marks icons the desktop no longer has, which needs _live.
+                ShowDetail();
+            }
+
             _busy = false;
             SetButtonsEnabled(true);
-            ShowDetail();
         }
         catch (Exception ex)
         {
             _busy = false;
             SetButtonsEnabled(true);
+            ListLoadingOverlay.Visibility = Visibility.Collapsed;
+            if (_backups.Count == 0)
+            {
+                Preview.Clear("备份加载失败");
+            }
+
             Report("无法读取桌面", ex.GetBaseException().Message, InfoBarSeverity.Warning);
             DesktopStatusText.Text = "读取桌面图标失败";
         }
@@ -372,6 +386,7 @@ public sealed partial class MainPage : UserControl
         var dialog = new DialogWindow
         {
             Title = "设置",
+            ShowTitle = false,
             Body = view,
             PrimaryButtonText = "保存",
             CloseButtonText = "取消",
@@ -521,8 +536,8 @@ public sealed partial class MainPage : UserControl
         DetailActions.Visibility = Visibility.Visible;
         DetailTitle.Text = backup.Title;
         var backupGeometry = backup.ScreenWidth > 0
-            ? $"备份时分辨率 {backup.ScreenWidth}×{backup.ScreenHeight} · 缩放 {backup.ScalePercent}%"
-            : $"备份时图标区域 {backup.ViewWidth}×{backup.ViewHeight}";
+            ? $"分辨率 {backup.ScreenWidth}×{backup.ScreenHeight} · 缩放 {backup.ScalePercent}%"
+            : $"图标区域 {backup.ViewWidth}×{backup.ViewHeight}";
         var backupIconSize = ShellIconSize.Label(backup.IconExtent);
         DetailSubtitle.Text = backupIconSize is null
             ? $"{backup.DisplayTime} · {backup.Icons.Count} 个图标 · {backupGeometry}"
@@ -537,7 +552,7 @@ public sealed partial class MainPage : UserControl
                 .ToList();
 
         Preview.Show(backup.Icons, backup.ViewWidth, backup.ViewHeight, backup.CellWidth, backup.CellHeight,
-            ignored, backup.OriginX, backup.OriginY);
+            ignored, backup.OriginX, backup.OriginY, backup.IconExtent);
 
         if (report is not null)
         {

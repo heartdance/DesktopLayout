@@ -23,7 +23,12 @@
                 Text="正在读取桌面…"
                 TextWrapping="Wrap" />
 
-            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+            <!--  VerticalAlignment=Center  keeps these buttons at their content height instead
+                  of letting a tall row (wrapped status text, 18px detail title) stretch them.  -->
+            <StackPanel
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Orientation="Horizontal">
                 <Button x:Name="BackupButton" Style="{StaticResource AccentButtonStyle}" Margin="0,0,12,0" Click="OnBackupClicked">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,8,0" Text="&#xE74E;" VerticalAlignment="Center" />
@@ -103,7 +108,8 @@
                 <Border
                     Grid.Row="1"
                     Style="{StaticResource CardBorderStyle}">
-                    <ListView
+                    <Grid>
+                        <ListView
                         x:Name="BackupList"
                         Padding="4,0"
                         SelectionChanged="OnBackupSelectionChanged"
@@ -121,7 +127,17 @@
                                             MaxWidth="180"
                                             FontSize="14"
                                             Text="{Binding Title}"
-                                            TextTrimming="CharacterEllipsis" />
+                                            TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}}" Value="True">
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                         <TextBlock
                                             VerticalAlignment="Center"
                                             Margin="8,0,0,0"
@@ -138,6 +154,92 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
+                        <!--  首次加载遮罩：备份 JSON 读完即撤，之后不再出现  -->
+                        <Grid x:Name="ListLoadingOverlay" Margin="12,10">
+                            <StackPanel x:Name="SkeletonRows">
+                                <StackPanel.Triggers>
+                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard
+                                                AutoReverse="True"
+                                                RepeatBehavior="Forever">
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="SkeletonRows"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    Duration="0:0:0.7"
+                                                    From="1"
+                                                    To="0.3" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </StackPanel.Triggers>
+                                <StackPanel Margin="0,6">
+                                    <Border
+                                        Width="130"
+                                        Height="13"
+                                        HorizontalAlignment="Left"
+                                        Background="{StaticResource CardStrokeColorDefaultBrush}"
+                                        CornerRadius="3" />
+                                    <Border
+                                        Width="190"
+                                        Height="10"
+                                        Margin="0,8,0,0"
+                                        HorizontalAlignment="Left"
+                                        Background="{StaticResource CardStrokeColorDefaultBrush}"
+                                        CornerRadius="3"
+                                        Opacity="0.6" />
+                                </StackPanel>
+                                <StackPanel Margin="0,6">
+                                    <Border
+                                        Width="100"
+                                        Height="13"
+                                        HorizontalAlignment="Left"
+                                        Background="{StaticResource CardStrokeColorDefaultBrush}"
+                                        CornerRadius="3" />
+                                    <Border
+                                        Width="160"
+                                        Height="10"
+                                        Margin="0,8,0,0"
+                                        HorizontalAlignment="Left"
+                                        Background="{StaticResource CardStrokeColorDefaultBrush}"
+                                        CornerRadius="3"
+                                        Opacity="0.6" />
+                                </StackPanel>
+                                <StackPanel Margin="0,6">
+                                    <Border
+                                        Width="145"
+                                        Height="13"
+                                        HorizontalAlignment="Left"
+                                        Background="{StaticResource CardStrokeColorDefaultBrush}"
+                                        CornerRadius="3" />
+                                    <Border
+                                        Width="200"
+                                        Height="10"
+                                        Margin="0,8,0,0"
+                                        HorizontalAlignment="Left"
+                                        Background="{StaticResource CardStrokeColorDefaultBrush}"
+                                        CornerRadius="3"
+                                        Opacity="0.6" />
+                                </StackPanel>
+                                <StackPanel Margin="0,6">
+                                    <Border
+                                        Width="115"
+                                        Height="13"
+                                        HorizontalAlignment="Left"
+                                        Background="{StaticResource CardStrokeColorDefaultBrush}"
+                                        CornerRadius="3" />
+                                    <Border
+                                        Width="170"
+                                        Height="10"
+                                        Margin="0,8,0,0"
+                                        HorizontalAlignment="Left"
+                                        Background="{StaticResource CardStrokeColorDefaultBrush}"
+                                        CornerRadius="3"
+                                        Opacity="0.6" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
                 </Border>
             </Grid>
 
@@ -173,6 +275,7 @@
                     <StackPanel
                         x:Name="DetailActions"
                         Grid.Column="1"
+                        VerticalAlignment="Center"
                         Orientation="Horizontal"
                         Visibility="Collapsed">
                         <Button

@@ -45,6 +45,13 @@ public partial class DialogWindow : Window
         set => CloseButton.Content = value;
     }
 
+    /// <summary>False hides the large title line inside the dialog; the caption bar keeps it.</summary>
+    public bool ShowTitle
+    {
+        get => TitleText.Visibility == Visibility.Visible;
+        set => TitleText.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     /// <summary>Shows the dialog modally and returns which button closed it.</summary>
     public Task<ContentDialogResult> ShowAsync()
     {

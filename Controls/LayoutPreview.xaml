@@ -8,26 +8,20 @@
     mc:Ignorable="d">
 
     <!--
-        A scaled drawing of a desktop: the frame is the icon view's client area, each tile is
-        one icon at its recorded position. Everything inside is produced in code behind because
-        the tile count and geometry only exist once a backup is selected.
+        A miniature of the desktop: the screen drawn in code carries the user's wallpaper and
+        every icon sits on it at its recorded position, with its real shell icon. Everything
+        inside is produced in code behind because the tile count and geometry only exist once a
+        backup is selected.
     -->
-    <Border
-        x:Name="Frame"
-        Background="{StaticResource CardBackgroundFillColorSecondaryBrush}"
-        BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
-        BorderThickness="1"
-        CornerRadius="4">
-        <Grid>
-            <Canvas x:Name="Surface" Margin="10" />
-            <TextBlock
-                x:Name="Placeholder"
-                Margin="16"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Foreground="{StaticResource TextFillColorTertiaryBrush}"
-                TextWrapping="Wrap"
-                Visibility="Collapsed" />
-        </Grid>
-    </Border>
+    <Grid>
+        <Canvas x:Name="Surface" />
+        <TextBlock
+            x:Name="Placeholder"
+            Margin="16"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Foreground="{StaticResource TextFillColorTertiaryBrush}"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
+    </Grid>
 </UserControl>

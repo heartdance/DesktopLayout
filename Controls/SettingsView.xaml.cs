@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using DesktopLayout.Services;
 
 namespace DesktopLayout.Controls;
@@ -26,6 +28,28 @@ public sealed partial class SettingsView : UserControl
         AutoBackupSwitch.Checked += (_, _) => KeepCountBox.IsEnabled = AutoBackupSwitch.IsChecked == true;
         AutoBackupSwitch.Unchecked += (_, _) => KeepCountBox.IsEnabled = AutoBackupSwitch.IsChecked == true;
         BackupPathBox.TextChanged += (_, _) => UpdateBackupPathHint();
+        PreviewMouseDown += OnPreviewMouseDown;
+    }
+
+    // WPF keeps keyboard focus on the text box when the click lands on labels or empty space,
+    // so the focus underline would stay lit until the dialog closes. Clicks on focusable
+    // controls (buttons, combo boxes, the text box itself) still move focus on their own.
+    private void OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!BackupPathBox.IsKeyboardFocusWithin)
+        {
+            return;
+        }
+
+        for (var el = e.OriginalSource as DependencyObject; el is not null && !ReferenceEquals(el, this); el = VisualTreeHelper.GetParent(el))
+        {
+            if (el is FrameworkElement { Focusable: true })
+            {
+                return;
+            }
+        }
+
+        Keyboard.ClearFocus();
     }
 
     /// <summary>Fills the controls from the stored settings and from what the system says about startup.</summary>

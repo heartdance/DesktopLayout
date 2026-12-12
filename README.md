@@ -23,7 +23,10 @@
 ## 打包发布
 
 本应用是 **WPF + .NET Framework 4.8**。4.8 在 Windows 10 / 11 上是系统自带的，
-所以产物**免安装、不需要证书、不需要再装任何运行库**：拷到目标机器双击 `DesktopLayout.exe` 即可运行。
+所以产物**不需要证书、不需要再装任何运行库**。发布分两种形态：
+
+- **免安装版**：zip 打包 `bin\Release\net48\` 整个目录，解压双击 `DesktopLayout.exe` 即用
+- **安装版**：Inno Setup 打成单个 `setup.exe`，带卸载器和快捷方式
 
 构建只需要 .NET SDK（`dotnet --version`，SDK 11 即可，它带 net48 引用程序集）。
 
@@ -39,8 +42,34 @@ dotnet build .\DesktopLayout.csproj -c Release
 - `System.Text.Json.dll` 等几个 NuGet 依赖的托管 dll（net48 不自带 System.Text.Json，
   其余 `System.Buffers`/`System.Memory`/`System.ValueTuple` 等是它的传递依赖）
 
-把 `bin\Release\net48\` 整个目录拷走即可，exe 和这些 dll 必须放在一起。已在 Windows 11 实测：
+exe 和这些 dll 必须放在一起。已在 Windows 11 实测：
 桌面图标读取、备份/恢复、布局预览、设置、开机自启动全部正常。
+
+### 免安装版
+
+把 `bin\Release\net48\` 压成 zip 即可发布：
+
+```powershell
+Compress-Archive -Path .\bin\Release\net48\* -DestinationPath .\bin\DesktopLayout-portable.zip
+```
+
+### 安装版（Inno Setup）
+
+脚本在 `installer\DesktopLayout.iss`，先装 Inno Setup 6（`winget install JRSoftware.InnoSetup`），再：
+
+```powershell
+# winget 装的是当前用户目录，官方安装包装在 Program Files (x86)，按实际位置调
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" .\installer\DesktopLayout.iss
+```
+
+产物是 `bin\Installer\DesktopLayout-Setup-<版本>.exe`（约 2.7 MB）。向导界面是简体中文
+（需要把 `ChineseSimplified.isl` 放到 Inno 安装目录的 `Languages\` 下，官方安装包不带，脚本注释里有下载链接）。
+用户可以在向导里选「为当前用户安装」或「为所有用户安装」，前者**不需要管理员权限**——
+应用的数据都在 `%LOCALAPPDATA%`，per-user 安装完全够用。
+
+为什么用 exe（Inno Setup）而不是 MSI：MSI 的优势在企业域策略批量部署，
+对这个 2 MB 的单机小工具来说 WiX 的学习和维护成本不值当；Inno 几十行脚本就有
+中文向导、卸载器、开始菜单/桌面快捷方式和「安装完直接运行」。MSIX 已从本项目移除，不再走那条路。
 
 ### 想要更小的产物
 
