@@ -1,10 +1,10 @@
 # DesktopLayout
 
-Windows 桌面图标布局备份与恢复工具。免安装，产物约 2 MB，无需额外运行库。
+Windows 桌面布局备份与恢复工具。免安装，产物约 2 MB，无需额外运行库。
 
 ## 功能
 
-- 备份 / 恢复桌面图标布局，列表管理多个备份，支持带壁纸与图标的布局预览
+- 备份 / 恢复桌面布局，列表管理多个备份，支持带壁纸与图标的布局预览
 - 设置项：
   - 语言（中 / 英 / 跟随系统，即时生效）
   - 主题（浅色 / 深色 / 跟随系统，标题栏一并跟随）
@@ -80,6 +80,6 @@ Compress-Archive -Path .\bin\Release\net48\* -DestinationPath .\bin\DesktopLayou
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" .\installer\DesktopLayout.iss
 ```
 
-输出 `bin\Installer\DesktopLayout-Setup-<版本>.exe`（约 2.7 MB），自带卸载器、开始菜单/桌面快捷方式与「安装完直接运行」。用户可在向导里选「为当前用户 / 为所有用户」，前者不需管理员——应用数据都在 `%LOCALAPPDATA%`，per-user 足够。
+输出 `bin\Installer\DesktopLayout-Setup-<版本>.exe`（约 2.7 MB），向导中/英双语（跟随系统显示语言，选不中才弹语言选择框），自带卸载器、开始菜单/桌面快捷方式与「安装完直接运行」。用户可在向导里选「为当前用户 / 为所有用户」，前者不需管理员——应用数据都在 `%LOCALAPPDATA%`，per-user 足够。
 
-简体中文向导需自备 `ChineseSimplified.isl`（官方安装包不带，可从 Inno 第三方翻译仓库下载），放到 Inno 安装目录的 `Languages\` 下；没有该文件则删除脚本 `[Languages]` 一节退回英文向导。
+英文向导由 Inno 自带 `Default.isl` 提供；简体中文向导需自备 `ChineseSimplified.isl`（官方安装包不带，可从 Inno 第三方翻译仓库下载），放到 Inno 安装目录的 `Languages\` 下，缺它编译报错。快捷方式名跟随向导语言（中「桌面布局」/ 英「DesktopLayout」），与应用内语言设置互不影响。

@@ -10,7 +10,7 @@
     -->
 
     <!--  Shared  -->
-    <sys:String x:Key="AppTitle">Desktop Icon Layout</sys:String>
+    <sys:String x:Key="AppTitle">DesktopLayout</sys:String>
     <sys:String x:Key="CommonSave">Save</sys:String>
     <sys:String x:Key="CommonListSep">, </sys:String>
     <sys:String x:Key="CommonDotSep"> · </sys:String>
