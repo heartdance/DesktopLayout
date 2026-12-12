@@ -151,7 +151,7 @@
         </Border>
 
         <!--  启动与提醒  -->
-        <Border Style="{StaticResource CardBorderStyle}" Padding="14,10">
+        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10" Padding="14,10">
             <StackPanel>
                 <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="启动与提醒" Margin="0,0,0,10" />
 
@@ -192,6 +192,47 @@
                         VerticalAlignment="Center"
                         HorizontalAlignment="Right"
                         Style="{StaticResource ToggleSwitchStyle}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!--  关于  -->
+        <Border Style="{StaticResource CardBorderStyle}" Padding="14,10">
+            <StackPanel>
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="关于" Margin="0,0,0,10" />
+
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" Text="版本号" />
+                    <TextBlock
+                        x:Name="VersionText"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{StaticResource TextFillColorSecondaryBrush}" />
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" Text="GitHub 仓库" />
+                    <TextBlock
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right">
+                        <Hyperlink
+                            x:Name="RepoLink"
+                            NavigateUri="https://github.com/heartdance/DesktopLayout"
+                            RequestNavigate="OnRepoLinkNavigate"
+                            Foreground="{StaticResource AccentFillColorDefaultBrush}"
+                            TextDecorations="{x:Null}">
+                        </Hyperlink>
+                    </TextBlock>
                 </Grid>
             </StackPanel>
         </Border>

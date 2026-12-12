@@ -1,9 +1,12 @@
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Navigation;
 using DesktopLayout.Services;
 
 namespace DesktopLayout.Controls;
@@ -29,6 +32,34 @@ public sealed partial class SettingsView : UserControl
         AutoBackupSwitch.Unchecked += (_, _) => KeepCountBox.IsEnabled = AutoBackupSwitch.IsChecked == true;
         BackupPathBox.TextChanged += (_, _) => UpdateBackupPathHint();
         PreviewMouseDown += OnPreviewMouseDown;
+        VersionText.Text = AppVersion;
+        RepoLink.Inlines.Add(new Run(RepositoryUrl));
+    }
+
+    private const string RepositoryUrl = "github.com/heartdance/DesktopLayout";
+
+    // The version is the <Version> in the csproj, surfaced as InformationalVersion. The SDK appends
+    // "+<git-sha>" when it can read the repo, so trim everything after the '+'.
+    private static string AppVersion
+    {
+        get
+        {
+            var info = typeof(SettingsView).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+            if (info.Length == 0)
+            {
+                return "未知";
+            }
+
+            var plus = info.IndexOf('+');
+            return plus >= 0 ? info[..plus] : info;
+        }
+    }
+
+    private void OnRepoLinkNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo { FileName = e.Uri.AbsoluteUri, UseShellExecute = true });
+        e.Handled = true;
     }
 
     // WPF keeps keyboard focus on the text box when the click lands on labels or empty space,
