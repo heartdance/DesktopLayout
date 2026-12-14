@@ -46,11 +46,13 @@
     <sys:String x:Key="MainDetailNoBackupsHint">点击“备份当前布局”，把现在桌面上的图标位置存下来。</sys:String>
     <sys:String x:Key="MainDetailSelectHint">预览会显示图标在桌面上的位置。</sys:String>
     <sys:String x:Key="MainDetailMultiTitle">已选中 {0} 个备份</sys:String>
-    <sys:String x:Key="MainDetailMultiHint">恢复和重命名一次只能针对一个备份。</sys:String>
+    <sys:String x:Key="MainDetailMultiHint">恢复和替换一次只能针对一个备份。</sys:String>
     <sys:String x:Key="MainPreviewCaption">布局预览</sys:String>
     <sys:String x:Key="MainPreviewSelectHint">选择一个备份即可查看布局预览</sys:String>
     <sys:String x:Key="MainPreviewMultiSelected">已选中 {0} 个备份，取消多选后可查看预览</sys:String>
     <sys:String x:Key="MainRestoreButton">恢复此布局</sys:String>
+    <sys:String x:Key="MainReplaceButton">替换此布局</sys:String>
+    <sys:String x:Key="MainReplaceTooltip">把当前桌面的图标位置存进这个备份，覆盖它原来记的布局；桌面上的图标不受影响。</sys:String>
     <sys:String x:Key="MainRenameButton">重命名</sys:String>
     <sys:String x:Key="MainDeleteButton">删除</sys:String>
     <sys:String x:Key="MainDeleteLabelBatch">删除这 {0} 个</sys:String>
@@ -71,6 +73,12 @@
     <sys:String x:Key="MainRestoreCorner">{0} 个新增图标已统一放到{1}（{2}）</sys:String>
     <sys:String x:Key="MainRestoreRescaled">桌面尺寸与备份时不同，已按比例缩放</sys:String>
     <sys:String x:Key="MainNamesMore">…等 {0} 个</sys:String>
+    <sys:String x:Key="MainReplaceTitle">用当前桌面替换布局</sys:String>
+    <sys:String x:Key="MainReplaceBody">确定要用当前桌面替换「{0}」吗？该备份原来记的布局会被覆盖，此操作无法撤销。</sys:String>
+    <sys:String x:Key="MainReplaceConfirm">替换</sys:String>
+    <sys:String x:Key="MainReplaceDoneTitle">替换完成</sys:String>
+    <sys:String x:Key="MainReplaceDone">已用当前桌面替换「{0}」，共 {1} 个图标。</sys:String>
+    <sys:String x:Key="MainReplaceFailedTitle">替换失败</sys:String>
     <sys:String x:Key="MainDeleteTitleSingle">删除备份</sys:String>
     <sys:String x:Key="MainDeleteTitleBatch">删除 {0} 个备份</sys:String>
     <sys:String x:Key="MainDeleteBodySingle">确定要删除「{0}」吗？此操作无法撤销。</sys:String>

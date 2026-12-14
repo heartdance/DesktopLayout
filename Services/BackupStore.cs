@@ -134,6 +134,18 @@ public sealed class BackupStore
         return copied;
     }
 
+    /// <summary>
+    /// Overwrites <paramref name="target"/>'s file with a fresh capture of the desktop. The backup
+    /// keeps its title and its file name, so it stays the same entry in the list; the capture time
+    /// moves to now because that is the moment the stored layout describes. The result also stops
+    /// being an automatic one: pruning by keep count must not drop a file the user just filled in.
+    /// </summary>
+    public LayoutBackup Replace(LayoutBackup target, DesktopSnapshot snapshot)
+    {
+        var content = FromSnapshot(snapshot, target.Title);
+        return Save(content with { Id = target.Id });
+    }
+
     /// <summary>Builds a backup from a live desktop snapshot.</summary>
     public LayoutBackup FromSnapshot(DesktopSnapshot snapshot, string? title = null, bool automatic = false)
     {

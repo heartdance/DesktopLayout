@@ -6,6 +6,26 @@
     xmlns:controls="clr-namespace:DesktopLayout.Controls"
     xmlns:services="clr-namespace:DesktopLayout.Services">
 
+    <UserControl.Resources>
+        <!--  Bare clickable glyph: rename pencil behind the name, check / cross while editing.  -->
+        <Style x:Key="GlyphActionStyle" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.4" />
+                    <Setter Property="Cursor" Value="Arrow" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
     <Grid Margin="24,16,24,24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -258,12 +278,49 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock
-                            x:Name="DetailTitle"
-                            FontSize="18"
-                            FontWeight="SemiBold"
-                            Text="{DynamicResource MainSelectBackup}"
-                            TextTrimming="CharacterEllipsis" />
+                        <!--  MinHeight reserves the edit box's 32px in both states, so swapping to the
+                              inline editor never grows the header and pushes the preview down.  -->
+                        <Grid MinHeight="32">
+                            <TextBlock
+                                x:Name="DetailTitle"
+                                VerticalAlignment="Center"
+                                FontSize="18"
+                                FontWeight="SemiBold"
+                                Text="{DynamicResource MainSelectBackup}"
+                                TextTrimming="CharacterEllipsis" />
+                            <!--  Inline rename: the title swaps for an edit box with confirm / cancel glyphs.  -->
+                            <StackPanel
+                                x:Name="RenameEditHost"
+                                Orientation="Horizontal"
+                                Visibility="Collapsed">
+                                <TextBox
+                                    x:Name="RenameBox"
+                                    Width="260"
+                                    VerticalAlignment="Center"
+                                    FontSize="16"
+                                    FontWeight="SemiBold"
+                                    MaxLength="120"
+                                    PreviewKeyDown="OnRenameBoxKeyDown" />
+                                <!--  Ink metrics differ per glyph: the check needs 18 to match the pencil,
+                                      while the cross at the style default 14 already matches the check's
+                                      height (10.7 vs 10.2), so it takes no override.  -->
+                                <TextBlock
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="18"
+                                    Style="{StaticResource GlyphActionStyle}"
+                                    Text="&#xE73E;"
+                                    ToolTip="{DynamicResource CommonSave}"
+                                    MouseLeftButtonUp="OnRenameConfirmed" />
+                                <TextBlock
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource GlyphActionStyle}"
+                                    Text="&#xE711;"
+                                    ToolTip="{DynamicResource DialogCancel}"
+                                    MouseLeftButtonUp="OnRenameCancelled" />
+                            </StackPanel>
+                        </Grid>
                         <TextBlock
                             x:Name="DetailSubtitle"
                             Margin="0,2,0,0"
@@ -288,10 +345,14 @@
                                 <TextBlock Text="{DynamicResource MainRestoreButton}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="RenameButton" Margin="0,0,8,0" Click="OnRenameClicked">
+                        <Button
+                            x:Name="ReplaceButton"
+                            Margin="0,0,8,0"
+                            Click="OnReplaceClicked"
+                            ToolTip="{DynamicResource MainReplaceTooltip}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,8,0" Text="&#xE70F;" VerticalAlignment="Center" />
-                                <TextBlock Text="{DynamicResource MainRenameButton}" VerticalAlignment="Center" />
+                                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" Margin="0,0,8,0" Text="&#xE8AB;" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource MainReplaceButton}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button

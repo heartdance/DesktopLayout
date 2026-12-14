@@ -46,11 +46,13 @@
     <sys:String x:Key="MainDetailNoBackupsHint">Choose "Back up current layout" to save where the icons sit right now.</sys:String>
     <sys:String x:Key="MainDetailSelectHint">The preview shows where each icon sits on the desktop.</sys:String>
     <sys:String x:Key="MainDetailMultiTitle">{0} backups selected</sys:String>
-    <sys:String x:Key="MainDetailMultiHint">Restoring and renaming work on one backup at a time.</sys:String>
+    <sys:String x:Key="MainDetailMultiHint">Restoring and replacing work on one backup at a time.</sys:String>
     <sys:String x:Key="MainPreviewCaption">Layout preview</sys:String>
     <sys:String x:Key="MainPreviewSelectHint">Select a backup to see its layout preview</sys:String>
     <sys:String x:Key="MainPreviewMultiSelected">{0} backups selected — clear the multi-selection to see a preview</sys:String>
     <sys:String x:Key="MainRestoreButton">Restore this layout</sys:String>
+    <sys:String x:Key="MainReplaceButton">Replace this layout</sys:String>
+    <sys:String x:Key="MainReplaceTooltip">Stores where the icons sit right now into this backup, overwriting the layout it held. Nothing on the desktop changes.</sys:String>
     <sys:String x:Key="MainRenameButton">Rename</sys:String>
     <sys:String x:Key="MainDeleteButton">Delete</sys:String>
     <sys:String x:Key="MainDeleteLabelBatch">Delete these {0}</sys:String>
@@ -71,6 +73,12 @@
     <sys:String x:Key="MainRestoreCorner">Moved {0} new icons to {1} ({2})</sys:String>
     <sys:String x:Key="MainRestoreRescaled">The desktop size changed since the backup, so positions were scaled</sys:String>
     <sys:String x:Key="MainNamesMore"> … {0} in total</sys:String>
+    <sys:String x:Key="MainReplaceTitle">Replace layout with the current desktop</sys:String>
+    <sys:String x:Key="MainReplaceBody">Replace "{0}" with the current desktop? The layout this backup holds is overwritten and can't be undone.</sys:String>
+    <sys:String x:Key="MainReplaceConfirm">Replace</sys:String>
+    <sys:String x:Key="MainReplaceDoneTitle">Replace complete</sys:String>
+    <sys:String x:Key="MainReplaceDone">Replaced "{0}" with the current desktop — {1} icons.</sys:String>
+    <sys:String x:Key="MainReplaceFailedTitle">Replace failed</sys:String>
     <sys:String x:Key="MainDeleteTitleSingle">Delete backup</sys:String>
     <sys:String x:Key="MainDeleteTitleBatch">Delete {0} backups</sys:String>
     <sys:String x:Key="MainDeleteBodySingle">Delete "{0}"? This can't be undone.</sys:String>

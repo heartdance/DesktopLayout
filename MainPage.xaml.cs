@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using DesktopLayout.Controls;
 using DesktopLayout.Services;
 
@@ -30,6 +31,7 @@ public sealed partial class MainPage : UserControl
     private bool _busy;
     private AppSettings _settings = new();
     private ExtraIconCorner _lastCorner;
+    private TextBlock? _renameGlyph;
 
     public MainPage()
     {
@@ -209,6 +211,72 @@ public sealed partial class MainPage : UserControl
         }
     }
 
+    /// <summary>
+    /// Refills the selected backup with how the desktop looks right now. The desktop is left alone —
+    /// only the JSON file changes — so the confirm dialog has to say that, or the button reads as
+    /// another way of touching the icons.
+    /// </summary>
+    private async void OnReplaceClicked(object sender, RoutedEventArgs e)
+    {
+        var backup = Selected;
+        if (backup is null || _busy)
+        {
+            return;
+        }
+
+        var dialog = new DialogWindow
+        {
+            Title = Loc.Get("MainReplaceTitle"),
+            Body = TextBody(Loc.Format("MainReplaceBody", backup.Title)),
+            PrimaryButtonText = Loc.Get("MainReplaceConfirm"),
+            CloseButtonText = Loc.Get("DialogCancel"),
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        _busy = true;
+        SetButtonsEnabled(false);
+        ResultBar.IsOpen = false;
+        try
+        {
+            // One desktop read feeds both the stored layout and the header line.
+            var (snapshot, updated) = await Task.Run(() =>
+            {
+                var live = _desktop.Capture();
+                return (live, _store.Replace(backup, live));
+            });
+
+            UpdateDesktopStatus(snapshot);
+
+            // The capture is the newest one, so the row belongs at the top of a time-sorted list.
+            var index = _backups.IndexOf(backup);
+            if (index >= 0)
+            {
+                _backups.RemoveAt(index);
+            }
+
+            _backups.Insert(0, updated);
+            BackupList.SelectedItem = updated;
+
+            _busy = false;
+            SetButtonsEnabled(true);
+            ShowDetail();
+            Report(
+                Loc.Get("MainReplaceDoneTitle"),
+                Loc.Format("MainReplaceDone", updated.Title, updated.Icons.Count),
+                InfoBarSeverity.Success);
+        }
+        catch (Exception ex)
+        {
+            _busy = false;
+            SetButtonsEnabled(true);
+            Report(Loc.Get("MainReplaceFailedTitle"), ex.GetBaseException().Message, InfoBarSeverity.Warning);
+        }
+    }
+
     private async void OnDeleteClicked(object sender, RoutedEventArgs e) => await DeleteSelectedBackupsAsync();
 
     private async void OnBackupListPreviewKeyDown(object sender, KeyEventArgs e)
@@ -356,30 +424,32 @@ public sealed partial class MainPage : UserControl
         SelectOnly(_backups.Count == 0 ? -1 : MathX.Clamp(anchor, 0, _backups.Count - 1));
     }
 
-    private async void OnRenameClicked(object sender, RoutedEventArgs e)
+    /// <summary>Swaps the detail title for the inline edit box; the rename is applied in place, no dialog.</summary>
+    private void OnRenameClicked(object sender, RoutedEventArgs e)
     {
         var backup = Selected;
-        if (backup is null)
+        if (backup is null || _busy)
         {
             return;
         }
 
-        var input = new TextBox { Text = backup.Title, MinWidth = 320 };
-        var dialog = new DialogWindow
+        RenameBox.Text = backup.Title;
+        DetailTitle.Visibility = Visibility.Collapsed;
+        RenameEditHost.Visibility = Visibility.Visible;
+        // Focus needs the layout pass that makes the box visible to run first.
+        RenameBox.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
-            Title = Loc.Get("MainRenameTitle"),
-            Body = input,
-            PrimaryButtonText = Loc.Get("CommonSave"),
-            CloseButtonText = Loc.Get("DialogCancel"),
-        };
+            RenameBox.Focus();
+            RenameBox.SelectAll();
+        }));
+    }
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
-        {
-            return;
-        }
-
-        var title = input.Text.Trim();
-        if (title.Length == 0)
+    private async void OnRenameConfirmed(object sender, RoutedEventArgs e)
+    {
+        var backup = Selected;
+        var title = RenameBox.Text.Trim();
+        ExitRenameEdit();
+        if (backup is null || title.Length == 0 || title == backup.Title)
         {
             return;
         }
@@ -392,6 +462,28 @@ public sealed partial class MainPage : UserControl
         }
 
         BackupList.SelectedItem = updated;
+    }
+
+    private void OnRenameCancelled(object sender, RoutedEventArgs e) => ExitRenameEdit();
+
+    private void OnRenameBoxKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            OnRenameConfirmed(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            OnRenameCancelled(sender, e);
+            e.Handled = true;
+        }
+    }
+
+    private void ExitRenameEdit()
+    {
+        DetailTitle.Visibility = Visibility.Visible;
+        RenameEditHost.Visibility = Visibility.Collapsed;
     }
 
     private async void OnSettingsClicked(object sender, RoutedEventArgs e)
@@ -546,6 +638,8 @@ public sealed partial class MainPage : UserControl
 
     private void ShowDetail(RestoreReport? report = null)
     {
+        // A selection change or refresh abandons any half-finished inline rename.
+        ExitRenameEdit();
         _lastReport = report;
         var picked = SelectedBackups;
         UpdateSelectionBar(picked.Count);
@@ -554,6 +648,7 @@ public sealed partial class MainPage : UserControl
         {
             DetailActions.Visibility = Visibility.Collapsed;
             var empty = _backups.Count == 0;
+            _renameGlyph = null;
             DetailTitle.Text = Loc.Get(empty ? "MainDetailNoBackups" : "MainSelectBackup");
             DetailSubtitle.Text = Loc.Get(empty ? "MainDetailNoBackupsHint" : "MainDetailSelectHint");
             Preview.Clear(empty ? "MainDetailNoBackups" : "MainPreviewSelectHint");
@@ -570,8 +665,9 @@ public sealed partial class MainPage : UserControl
             // Restoring or renaming one of several would be a guess, so only the batch delete stays.
             DetailActions.Visibility = Visibility.Visible;
             RestoreButton.Visibility = Visibility.Collapsed;
-            RenameButton.Visibility = Visibility.Collapsed;
+            ReplaceButton.Visibility = Visibility.Collapsed;
             DeleteButtonLabel.Text = Loc.Format("MainDeleteLabelBatch", picked.Count);
+            _renameGlyph = null;
             DetailTitle.Text = Loc.Format("MainDetailMultiTitle", picked.Count);
             DetailSubtitle.Text = Loc.Get("MainDetailMultiHint");
             Preview.Clear("MainPreviewMultiSelected", picked.Count);
@@ -585,7 +681,6 @@ public sealed partial class MainPage : UserControl
 
         var backup = picked[0];
         RestoreButton.Visibility = Visibility.Visible;
-        RenameButton.Visibility = Visibility.Visible;
         DeleteButtonLabel.Text = Loc.Get("MainDeleteButton");
         DetailActions.Visibility = Visibility.Visible;
         SetDetailTitle(backup.Title, backup.DisplayTime);
@@ -680,8 +775,12 @@ public sealed partial class MainPage : UserControl
         RefreshButton.IsEnabled = enabled;
         SettingsButton.IsEnabled = enabled;
         RestoreButton.IsEnabled = enabled;
+        ReplaceButton.IsEnabled = enabled;
         DeleteButton.IsEnabled = enabled;
-        RenameButton.IsEnabled = enabled;
+        if (_renameGlyph is { } glyph)
+        {
+            glyph.IsEnabled = enabled;
+        }
         ClearSelectionButton.IsEnabled = enabled;
         SelectAllButton.IsEnabled = enabled;
         DesktopStatusText.Text = enabled ? StatusLine() : Loc.Get("MainBusy");
@@ -724,17 +823,39 @@ public sealed partial class MainPage : UserControl
         return iconSize is null ? text : text + Loc.Get("CommonDotSep") + iconSize;
     }
 
-    /// <summary>Backup name in the title's normal weight, the timestamp trailing it as small grey text.</summary>
+    /// <summary>
+    /// Backup name in the title's normal weight, the edit glyph right behind it, the timestamp
+    /// trailing as small grey text.
+    /// </summary>
     private void SetDetailTitle(string title, string time)
     {
         DetailTitle.Inlines.Clear();
         DetailTitle.Inlines.Add(new Run(title));
+        DetailTitle.Inlines.Add(BuildRenameGlyph());
         DetailTitle.Inlines.Add(new Run("  " + time)
         {
             FontSize = 12,
             FontWeight = FontWeights.Normal,
             Foreground = (Brush)FindResource("TextFillColorSecondaryBrush"),
         });
+    }
+
+    /// <summary>
+    /// The rename command as a bare pencil glued to the name's right edge instead of a button.
+    /// Rebuilt on every detail refresh, so its tooltip and brushes follow language and theme switches.
+    /// </summary>
+    private Inline BuildRenameGlyph()
+    {
+        var glyph = new TextBlock
+        {
+            Text = "\uE70F",
+            Style = (Style)FindResource("GlyphActionStyle"),
+            ToolTip = Loc.Get("MainRenameButton"),
+            IsEnabled = !_busy,
+        };
+        glyph.MouseLeftButtonUp += OnRenameClicked;
+        _renameGlyph = glyph;
+        return new InlineUIContainer(glyph) { BaselineAlignment = BaselineAlignment.Center };
     }
 
     /// <summary>
