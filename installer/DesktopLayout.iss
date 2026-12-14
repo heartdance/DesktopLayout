@@ -5,9 +5,9 @@
 ;                     或 C:\Program Files (x86)\Inno Setup 6\（官方安装包）
 ;
 ; 向导中/英双语，按系统显示语言自动选，检测不到才弹语言选择框。
-; 英文向导编译器自带（Default.isl）；简体中文需要 ChineseSimplified.isl（官方安装包不带）：
-; 从 https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation 下载，
-; 放到 Inno Setup 安装目录的 Languages\ 下，缺它编译会报错。
+; 英文向导编译器自带（Default.isl）；简体中文向导需自备 ChineseSimplified.isl
+; （Inno Setup 官方安装包不带此语言），放到 Inno 安装目录的 Languages\ 下，
+; 缺它编译报错。下载来源与放置路径见 README「安装版（Inno Setup）」一节。
 
 #define MyAppName "DesktopLayout"
 #define MyAppVersion "1.0.0"

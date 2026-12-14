@@ -83,4 +83,12 @@ Compress-Archive -Path .\bin\Release\net48\* -DestinationPath .\bin\DesktopLayou
 
 输出 `bin\Installer\DesktopLayout-Setup-<版本>.exe`（约 2.7 MB），向导中/英双语（跟随系统显示语言，选不中才弹语言选择框），自带卸载器、开始菜单/桌面快捷方式与「安装完直接运行」。用户可在向导里选「为当前用户 / 为所有用户」，前者不需管理员——应用数据都在 `%LOCALAPPDATA%`，per-user 足够。
 
-英文向导由 Inno 自带 `Default.isl` 提供；简体中文向导需自备 `ChineseSimplified.isl`（官方安装包不带，可从 Inno 第三方翻译仓库下载），放到 Inno 安装目录的 `Languages\` 下，缺它编译报错。快捷方式名跟随向导语言（中「桌面布局」/ 英「DesktopLayout」），与应用内语言设置互不影响。
+英文向导由 Inno 自带的 `Default.isl` 提供，不用准备。**简体中文要自己下 `ChineseSimplified.isl`**——Inno Setup 发行版不含简体中文（本机这份只有 29 种语言 + 英文 `Default.isl`），缺它编译直接报 `Couldn't open include file "...\Languages\ChineseSimplified.isl"`：
+
+1. 查本机 Inno 版本：跑一次编译，`ISCC.exe` 输出开头的 `Compiler engine version: Inno Setup 6.7.3` 就是（`ISCC.exe` 的版本资源是 0.0.0.0，读不出来）。
+2. 下载译文：Inno 官方译文索引 <https://jrsoftware.org/files/istrans/>（`Default.isl` 头部也指向这里）汇总各语言来源；简体中文属第三方维护，社区常用 <https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation>，在 Releases 里挑版本号与本机匹配的那份 `ChineseSimplified.isl`。
+3. 放进 Inno 的 `Languages\` 目录（和 `Default.isl` 同级，**不是**项目目录）：
+   - winget 安装：`%LOCALAPPDATA%\Programs\Inno Setup 6\Languages\`
+   - 官方安装包：`C:\Program Files (x86)\Inno Setup 6\Languages\`（写这个目录需要管理员）
+
+版本不完全匹配也编得过：译文里多出的键警告 `... is not recognized by this version of Inno Setup. Ignoring.`，缺的键警告 `A message named "X" has not been defined for the "chinesesimplified" language. Will use the English message from Default.isl.` 并回退英文，都不中断编译。想确认中文向导覆盖是否完整，看编译输出里有无这两类警告即可（干净输出 = 全覆盖）。快捷方式名跟随向导语言（中「桌面布局」/ 英「DesktopLayout」），与应用内语言设置互不影响。
